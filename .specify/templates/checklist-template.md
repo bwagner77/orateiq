@@ -20,17 +20,71 @@
   ============================================================================
 -->
 
-## [Category 1]
+## Code Quality (I)
 
-- [ ] CHK001 First checklist item with clear action
-- [ ] CHK002 Second checklist item
-- [ ] CHK003 Third checklist item
+- [ ] CHK001 Naming conventions reviewed (descriptive, consistent)
+- [ ] CHK002 Single Responsibility upheld for new modules
+- [ ] CHK003 DRY: duplicates eliminated or centralized
 
-## [Category 2]
+## Testing (II)
 
-- [ ] CHK004 Another category item
-- [ ] CHK005 Item with specific criteria
-- [ ] CHK006 Final item in this category
+- [ ] CHK004 Unit tests added/mocked external services
+- [ ] CHK005 Integration tests for pipeline/RBAC paths
+- [ ] CHK006 Coverage ≥ 80% for critical additions
+
+## UX Consistency (III)
+
+- [ ] CHK007 Loading & error states implemented
+- [ ] CHK008 Accessibility (ARIA, contrast, keyboard) verified
+- [ ] CHK009 AI vs human feedback visually distinct
+
+## RBAC & Privacy (IV)
+
+- [ ] CHK010 Role access enforced server-side
+- [ ] CHK011 Recording privacy preserved (no unintended exposure)
+- [ ] CHK012 Data export/delete pathways intact
+
+## AI & Processing (V)
+
+- [ ] CHK013 Adapter pattern used (no direct provider calls)
+- [ ] CHK014 Failure handling yields actionable messages
+- [ ] CHK015 Metrics versioned & logged
+
+## Performance (VI)
+
+- [ ] CHK016 Timings within targets (upload, feedback)
+- [ ] CHK017 Structured performance logs added
+- [ ] CHK018 No premature caching introduced
+
+## Deployment (VII)
+
+- [ ] CHK019 Docker configuration consistent across envs
+- [ ] CHK020 Health endpoints updated if services added
+- [ ] CHK021 `.env.example` synced with new variables
+
+## Technology Constraints (VIII)
+
+- [ ] CHK022 Library choices justified (maintenance/activity)
+- [ ] CHK023 Schema changes include migrations & seed updates
+- [ ] CHK024 Logging structured with correlation IDs
+
+## Deferred / Non-Goals (IX)
+
+- [ ] CHK025 No out-of-scope feature added
+- [ ] CHK026 Marketplace/payment features absent
+- [ ] CHK027 Real-time coaching not included
+
+## Governance (X)
+
+- [ ] CHK028 Version bump classification added to PR
+- [ ] CHK029 Sync Impact Report drafted (if amendment)
+- [ ] CHK030 Compliance review performed
+
+## Workflow Guidance (XI)
+
+- [ ] CHK031 Tasks grouped by independent user story
+- [ ] CHK032 Parallel-safe tasks marked `[P]`
+- [ ] CHK033 Acceptance criteria include access control checks
 
 ## Notes
 

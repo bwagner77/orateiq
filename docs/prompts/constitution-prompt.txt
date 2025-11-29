@@ -1,0 +1,241 @@
+Create a comprehensive project constitution for **OrateIQ**, an AI-powered public speaking improvement platform. This constitution will serve as the foundational governance document that guides all development decisions, architectural choices, and feature implementations throughout the project lifecycle.
+
+## Project Overview
+
+**OrateIQ** is a web-based platform that helps individuals improve their public speaking skills through AI-powered speech analysis and feedback. The system allows users to record or upload speeches, receive detailed AI-generated feedback on delivery (pacing, tone, clarity, filler words), and optionally receive feedback from human evaluators (coaches/peers).  Users can set improvement goals and track progress over time with visualizations and metrics. 
+
+### Problem Statement
+Individuals seeking to improve public speaking currently rely on self-assessment, peer feedback, or online resources that offer limited guidance. These approaches provide little insight into speech delivery, body language, pacing, or audience engagement, and lack a structured way to track progress. OrateIQ addresses this gap by providing an AI-powered system that analyzes speech, delivers actionable feedback, and tracks improvement over time, with optional human evaluator input to supplement AI analysis.
+
+### Target Users
+- **Public Speakers (Primary)**: Individuals seeking actionable feedback on speech delivery, pacing, and tone to improve their public speaking skills
+- **Evaluators**: Coaches or peers who review recordings and provide constructive feedback to support improvement
+- **Administrators**: System operators managing configuration and user support
+
+### Business Goals
+1. Provide public speakers with personalized, actionable feedback to improve speaking skills, focusing on tone, pacing, and audience engagement
+2. Equip evaluators with tools to assess progress over time and guide continuous improvement
+3. Ensure the platform scales for a growing user base without compromising performance, maintaining fast response times and reliability
+
+### Key Features
+- Speech recording and uploading
+- AI-powered speech evaluation and feedback (speech-to-text → analysis → feedback generation)
+- Evaluator feedback: Human reviewers can provide constructive feedback on submitted speeches
+- Goal setting and progress tracking with visualizations
+- Role-based access control for speakers, evaluators, and administrators
+
+### Technology Context
+- **Stack**: React, Express, MongoDB, Azure services
+- **AI Services**: Azure Cognitive Speech Services (speech-to-text), Azure OpenAI (feedback generation)
+- **Deployment**: Docker containers, potential Azure deployment
+- **Architecture Consideration**: Microservices-ready (may start monolithic)
+
+### Non-Functional Requirements
+- **Performance**: 
+  - Audio upload: ≤ 30 seconds
+  - AI feedback generation: ≤ 5 minutes
+  - Page load: ≤ 2-3 seconds
+  - Non-AI API responses: < 1 second
+  - Handle 10,000 concurrent users, 10,000 recordings/day
+  - 99.9% uptime
+- **Security**: OAuth 2.0/JWT auth, RBAC, TLS encryption, AES at rest, GDPR compliance, MFA support
+- **Maintainability**: Microservices architecture for independent scaling, CI/CD pipelines with automated testing, centralized logging with alerting
+
+### Business Model
+- **Freemium approach** (no payment implementation in early phases)
+- Free tier: Core features (recording, AI feedback, basic progress tracking)
+- Future premium: Advanced analytics, evaluator matching/marketplace, team features, coaching services
+
+## Constitution Requirements
+
+Generate a comprehensive project constitution following this structure and incorporating these principles:
+
+### Required Sections
+
+#### I. Code Quality
+Define standards for clean, readable, maintainable code emphasizing:
+- Meaningful, consistent naming conventions
+- Modularization and single responsibility principle
+- DRY principle and refactoring practices
+- Consistent formatting (Prettier, 2 spaces)
+- Intentional commenting (explain "why", not "what")
+- Error handling for critical paths (API calls, AI service integration, file uploads, evaluator workflows)
+
+#### II. Testing Standards
+Establish testing requirements including:
+- Unit tests isolating logic without external dependencies
+- Integration tests for API boundaries and component interactions
+- ≥ 80% coverage focusing on critical paths (speech processing, feedback generation, data integrity, access control)
+- Mocking external dependencies (Azure services, time-dependent logic)
+- Automated test execution in build pipeline
+- E2E testing deferred to future phase
+
+#### III. User Experience Consistency
+Define UX standards ensuring simple, intuitive, accessible interface:
+- Mobile-first responsive design
+- TailwindCSS for consistent styling
+- Clear visual feedback (loading states, validation, errors)
+- Actionable error messages specific to context (upload failures, processing errors, access denials)
+- Page load ≤ 2-3 seconds
+- WCAG accessibility compliance (ARIA roles, keyboard navigation, contrast, color contrast, voice commands)
+- Consistent branding: **OrateIQ** name and logo throughout
+- Navigation bar with OrateIQ branding and accessible logo text alternative
+- Progressive disclosure: start simple, reveal complexity as users advance
+- Application-wide modals MUST include accessible dismissal: close icon + clearly labeled button
+- Design aesthetic: Clean, modern, professional interface that inspires confidence while remaining approachable and encouraging for speakers at all skill levels
+
+#### IV. Role-Based Access & Privacy
+Establish clear boundaries for user roles and data protection:
+- **Public Speakers**: Authenticated users who record speeches, receive feedback (AI and human), set goals, and track progress
+- **Evaluators**: Authenticated users who review recordings by invitation, provide constructive feedback, and track speaker improvement
+- **Administrators**: Manage system configuration, user support, and platform maintenance
+- Authentication required before accessing any recording, feedback, or evaluation features
+- Users own their data: can export and delete recordings anytime
+- No AI training on user data without explicit opt-in
+- Recordings are private by default; evaluator access requires explicit sharing/invitation by speaker
+- Evaluators MAY ONLY access recordings they've been explicitly granted permission to review
+- Configurable data retention with automatic cleanup options (user-controlled)
+- GDPR-compliant data handling with audit trails for critical actions (login/logout, feedback submission, recording access, data deletion)
+- Clear authorization failure messages (e.g., "Authentication required to access recordings", "Admin access required", "Access Denied: Recording not shared with you")
+- Sensitive pages (recording management, evaluator dashboards, admin panels) MUST block unauthorized access with branded, actionable error messages or safe redirects
+
+#### V. AI & Speech Processing Standards
+Define principles for AI integration and speech analysis:
+- **Tech-Agnostic Design**: All AI services (speech-to-text, feedback generation) MUST be accessed through abstraction layers (adapter/strategy pattern)
+- Core business logic MUST NOT directly depend on provider-specific APIs (Azure, OpenAI)
+- Configuration MUST allow provider switching via environment variables
+- AI service failures MUST degrade gracefully with user-friendly error messages
+- Speech processing pipeline: Upload → Transcription → Analysis → Feedback generation
+- Processing status MUST be visible to users (queue position, estimated time, progress indicators)
+- **Feedback Sources**: System supports both AI-generated and human evaluator feedback
+  - AI feedback is primary and always available
+  - Human evaluator feedback supplements AI analysis
+  - Both feedback types MUST be clearly distinguished in UI
+  - Progress tracking MUST accommodate both feedback sources
+- **Feedback Quality Standards** (applies to both AI and human-generated feedback):
+  - **Actionable**: Specific behaviors to change with concrete examples
+  - **Constructive**: Positive framing with improvement suggestions, not criticism
+  - **Measurable**: Tied to trackable metrics (filler word count, pace, pauses, tone variation)
+  - **Personalized**: Based on user's history, goals, and improvement trajectory
+- Maintain accuracy expectations for transcription services
+- Log AI service performance metrics for monitoring, debugging, and quality improvement
+
+#### VI. Performance Requirements
+Specify performance targets without premature optimization:
+- Audio upload completes in ≤ 30 seconds
+- AI feedback available within ≤ 5 minutes of analysis start
+- Page load ≤ 2-3 seconds for key pages
+- Non-AI API responses < 1 second
+- Support 10,000 concurrent users and 10,000 recordings/day
+- 99.9% uptime target with regular backups and disaster recovery plan
+- Optimize audio file compression (appropriate formats, bitrates, dimensions)
+- No caching layer initially; fetch fresh per session
+- Defer CDN, advanced optimization until validated need emerges
+
+#### VII. Deployment Strategy
+Define containerization and deployment approach:
+- Docker containers for frontend, backend, database (separate services)
+- Orchestrate with docker-compose. yml for local development (single command startup)
+- Configuration via `. env` with synchronized `. env.example` (no secrets committed)
+- Cloud deployment (Azure) reuses identical container images for consistency
+- Single command brings up entire development environment
+- Provide concise deployment documentation (local & cloud guidance)
+- Support for environment-specific configuration (dev, staging, production)
+
+#### VIII.  Technology Choices & Constraints
+Establish technology selection criteria:
+- Favor mature, widely adopted libraries with active maintenance and community support
+- Prioritize tooling compatible with Docker and CI/CD pipelines
+- MERN stack: React, Express, MongoDB
+- Azure services for AI (Cognitive Speech Services for speech-to-text, Azure OpenAI for feedback generation)
+- Support future migration to microservices architecture without requiring full rewrite
+- Database schema changes MUST include migration scripts and seed data updates
+- Seed data MUST remain schema-complete, updated whenever persistent schema fields evolve
+- New pages/features MUST explicitly document role/authentication requirements; omission is non-compliant
+
+#### IX. Deferred & Non-Goals (Current Phase)
+Explicitly list what is out of scope:
+- Real-time/live speech coaching during presentations
+- Video analysis (audio/speech only for current scope)
+- Social networking features (profiles, following, feeds)
+- Live audience feedback integration
+- Payment/billing infrastructure (early phases - freemium model without payment processing)
+- Evaluator matching/marketplace features (evaluator assignment/discovery automation)
+- Evaluator certification or rating systems
+- End-to-end (E2E) testing
+- Cross-service caching layer or CDN
+- Full CI/CD automation
+- Advanced audio format transformations (e.g., WebP equivalent for audio) unless justified by validated need
+
+#### X. Governance
+Define how the constitution evolves:
+- Amendment process: Pull Request with rationale, version bump, migration notes, review
+- Versioning scheme:
+  - **MAJOR**: Breaking principle changes or removals that require significant refactoring
+  - **MINOR**: New sections or substantial expansions to existing principles
+  - **PATCH**: Clarifications, wording improvements, non-semantic edits
+- All changes MUST be documented with:
+  - **Sync Impact Report** showing:
+    - Version change (e.g., 1.0. 0 → 1.1. 0)
+    - Modified principles (list sections with summary of changes)
+    - Added/removed sections
+    - Templates requiring updates (e.g., plan-template.md, spec-template.md, tasks-template.md)
+    - Documentation requiring updates (e.g., README.md, quickstart.md)
+    - Follow-up TODOs (if any deferred work)
+  - Review for compliance with existing principles
+- Constitution is the final authority for development standards and evolution
+- **Version: 1.0.0 | Ratified: [CURRENT_DATE] | Last Amended: [CURRENT_DATE]**
+
+#### XI. Development Workflow Guidance
+Provide task and planning structure:
+- Organize tasks by user story with explicit dependencies
+- Deliver MVP early; iterate after validation (MVP First approach)
+- Keep tasks granular (1-2 hours) for predictability and flow
+- Mark parallel-safe tasks with [P]; ensure no hidden dependencies before parallel execution
+- Include constitution compliance checks in story acceptance criteria (branding, access control, feedback quality)
+- Feature specs MUST document:
+  - Role/authentication requirements explicitly
+  - AI service dependencies and abstraction approach
+  - Privacy/data ownership implications
+  - Performance expectations
+- Acceptance criteria MUST include access control verification where sensitive operations are defined
+
+## Output Requirements
+
+Generate a complete, production-ready constitution document that:
+
+1. **Follows the section structure above** with all 11 required principles
+2. **Includes rationale statements** after each principle explaining "why" it matters for OrateIQ
+3. **Is specific to OrateIQ's domain** (speech analysis, feedback, progress tracking, evaluator workflows)
+4. **Balances rigor with pragmatism** (school project demonstrating professional engineering practices)
+5. **Uses clear, actionable language** that developers and AI agents can follow without ambiguity
+6. **Includes a Sync Impact Report section** at the top (initially documenting v1.0.0 baseline with note "Initial constitution - no prior version")
+7. **Uses markdown formatting** with proper headers, lists, emphasis, and code formatting where appropriate
+8. **Ends with version metadata**: `**Version: 1.0.0 | Ratified: [CURRENT_DATE] | Last Amended: [CURRENT_DATE]**`
+9. **Treats all user roles as first-class** (speakers, evaluators, admins) without implementation phase labels
+10. **Emphasizes tech-agnostic AI integration** while acknowledging Azure as initial implementation
+
+## Style Guidelines
+
+- Use "MUST", "SHOULD", "MAY" for requirement levels (RFC 2119 style)
+- Keep principles concise but complete (avoid over-elaboration while ensuring clarity)
+- Use bullet points for specific requirements within principles
+- Include examples where clarification needed (e.g., error message format: "Access Denied: Recording not shared with you")
+- Maintain consistent formatting (match professional constitution style)
+- Balance detail with readability (aim for scannable sections)
+- Use bold for emphasis on key terms and requirements
+- Nest bullet points logically (sub-requirements under main requirements)
+
+## Success Criteria
+
+The constitution should:
+- ✅ Serve as a decision-making framework for all development phases
+- ✅ Enable consistent code reviews against defined standards
+- ✅ Provide clear boundaries for AI agent implementations
+- ✅ Support scalability from MVP to production platform
+- ✅ Enforce privacy-first, user-centric design principles
+- ✅ Maintain tech-agnostic AI service integration patterns
+- ✅ Be comprehensive yet practical for a school project context
+- ✅ Treat all user roles (speakers, evaluators, admins) as architectural equals
+- ✅ Define feedback quality standards applicable to both AI and human feedback
+- ✅ Establish clear RBAC boundaries without prescribing implementation timing

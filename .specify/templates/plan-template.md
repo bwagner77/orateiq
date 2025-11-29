@@ -31,7 +31,23 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+The following MUST be addressed explicitly in the plan before implementation:
+
+| Section | Evidence in Plan | Status |
+|---------|------------------|--------|
+| I. Code Quality | Module boundaries, naming decisions | [ ] |
+| II. Testing Standards | Test scope + mocking strategy | [ ] |
+| III. UX Consistency | Loading/error states, accessibility notes | [ ] |
+| IV. RBAC & Privacy | Role access, data deletion/export impacts | [ ] |
+| V. AI & Processing | Adapter usage, failure handling | [ ] |
+| VI. Performance | Target timings & load assumptions | [ ] |
+| VII. Deployment | Container/service needs | [ ] |
+| VIII. Tech Constraints | Libraries & justification | [ ] |
+| IX. Deferred/Non-Goals | Confirm not reintroduced | [ ] |
+| X. Governance | Version impact (NONE / PATCH / MINOR / MAJOR) | [ ] |
+| XI. Workflow Guidance | Story independence & task granularity | [ ] |
+
+Violations MUST be documented in "Complexity Tracking" with justification & mitigation timeline.
 
 ## Project Structure
 

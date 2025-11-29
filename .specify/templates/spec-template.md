@@ -113,3 +113,23 @@
 - **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
 - **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
 - **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
+
+## Constitution Compliance Matrix
+
+Document explicit alignment with OrateIQ Constitution (Sections I–XI). Unchecked rows block approval.
+
+| Constitution Section | Specification Evidence | Status |
+|----------------------|------------------------|--------|
+| I. Code Quality | Clear module/service responsibilities | [ ] |
+| II. Testing Standards | Unit scope, integration boundaries | [ ] |
+| III. UX Consistency | Accessibility, loading/error patterns | [ ] |
+| IV. RBAC & Privacy | Role permissions, data export/delete paths | [ ] |
+| V. AI & Processing | Adapter interfaces, failure modes | [ ] |
+| VI. Performance | Target response/transcription times | [ ] |
+| VII. Deployment | Container/service impact (if any) | [ ] |
+| VIII. Tech Constraints | Library/framework choices justified | [ ] |
+| IX. Deferred & Non-Goals | Non-goal features excluded | [ ] |
+| X. Governance | Version impact classification | [ ] |
+| XI. Workflow Guidance | Story independence validated | [ ] |
+
+If any Status remains unchecked at review, specification MUST be revised before planning proceeds.
