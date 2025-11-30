@@ -176,7 +176,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Model aligns with spec
   - File: backend/src/models/ProcessingJob.ts
 
-- [ ] T019 [P] [US1] AzureStorageService.uploadAudio() in `backend/src/services/azureStorageService.ts`
+- [X] T019 [P] [US1] AzureStorageService.uploadAudio() in `backend/src/services/azureStorageService.ts`
   - Input/Return: `file: Express.Multer.File, correlationId: string`; Return: `{ blobName, url, uploadedAt }`
   - Logic: Generate blobName; upload with content type; log
   - Reference: Appendix B — AzureStorageService.uploadAudio 1–7
@@ -184,7 +184,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/azureStorageService.ts
 
-- [ ] T020 [P] [US1] AzureStorageService.generateSasUrl() in `backend/src/services/azureStorageService.ts`
+- [X] T020 [P] [US1] AzureStorageService.generateSasUrl() in `backend/src/services/azureStorageService.ts`
   - Input/Return: `blobName: string, ttlSeconds?: number, correlationId: string`; Return: `string`
   - Logic: Build read-only SAS URL; default TTL 600
   - Reference: Appendix B — generateSasUrl 1–8
@@ -192,7 +192,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/azureStorageService.ts
 
-- [ ] T021 [P] [US1] AzureStorageService.deleteAudio() in `backend/src/services/azureStorageService.ts`
+- [X] T021 [P] [US1] AzureStorageService.deleteAudio() in `backend/src/services/azureStorageService.ts`
   - Input/Return: `blobName: string, correlationId: string`; Return: `Promise<void>`
   - Logic: deleteIfExists; log
   - Reference: Appendix B — deleteAudio 1–5
