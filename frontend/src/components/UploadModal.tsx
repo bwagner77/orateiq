@@ -3,7 +3,7 @@ import { useAudioUpload } from '../hooks/useAudioUpload';
 
 type Props = {
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (speechId: string) => void;
 };
 
 export default function UploadModal({ onClose, onSuccess }: Props) {
@@ -31,8 +31,8 @@ export default function UploadModal({ onClose, onSuccess }: Props) {
     e.preventDefault();
     if (!file || !title) return;
     try {
-      await upload(file, { title, description: description || undefined, mode: (mode as any) || undefined });
-      onSuccess?.();
+      const speech = await upload(file, { title, description: description || undefined, mode: (mode as any) || undefined });
+      onSuccess?.(speech.id);
     } catch {
       // error handled in hook state
     }

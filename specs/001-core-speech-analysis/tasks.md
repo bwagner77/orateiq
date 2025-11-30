@@ -431,7 +431,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
 Story Goal: Generate transcript and analysis metrics.
 Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAnalysis; status advances.
 
-- [ ] T071 [P] [US2] AzureSTTService.transcribe() in `backend/src/services/azureSTTService.ts`
+- [X] T071 [P] [US2] AzureSTTService.transcribe() in `backend/src/services/azureSTTService.ts`
   - Input/Return: `audioUrl: string, opts: { language: string, enableWordLevelTimestamps: boolean, correlationId: string }`; Return: `{ text, language, confidence, words? }`
   - Logic: Call Azure STT; normalize fields
   - Reference: Appendix B — transcribeAudio step 5
@@ -439,7 +439,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit tests pass
   - File: backend/src/services/azureSTTService.ts
 
-- [ ] T072 [US2] SpeechProcessingService.processSpeech() in `backend/src/services/speechProcessingService.ts`
+- [X] T072 [US2] SpeechProcessingService.processSpeech() in `backend/src/services/speechProcessingService.ts`
   - Input/Return: `speechId: string, correlationId: string`; Return: `Promise<void>`
   - Logic: orchestrate stages and status marks; notify; totalDuration; error handling
   - Reference: Appendix B — processSpeech 1–5
@@ -447,7 +447,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Integration test with mocks passes
   - File: backend/src/services/speechProcessingService.ts
 
-- [ ] T073 [US2] SpeechProcessingService.transcribeAudio() in `backend/src/services/speechProcessingService.ts`
+- [X] T073 [US2] SpeechProcessingService.transcribeAudio() in `backend/src/services/speechProcessingService.ts`
   - Input/Return: `speech: Speech, correlationId: string`; Return: `Transcript`
   - Logic: SAS URL; Azure STT; build transcript; wordCount
   - Reference: Appendix B — transcribeAudio 1–8
@@ -455,7 +455,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit tests pass
   - File: backend/src/services/speechProcessingService.ts
 
-- [ ] T074 [US2] SpeechProcessingService.calculateWordCount() in `backend/src/services/speechProcessingService.ts`
+- [X] T074 [US2] SpeechProcessingService.calculateWordCount() in `backend/src/services/speechProcessingService.ts`
   - Input/Return: `text: string`; Return: `number`
   - Logic: split on /\s+/; filter empty; length
   - Reference: Appendix B — calculateWordCount 1–3
@@ -463,7 +463,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit tests pass
   - File: backend/src/services/speechProcessingService.ts
 
-- [ ] T075 [US2] SpeechProcessingService.calculateSpeechAnalysis() in `backend/src/services/speechProcessingService.ts`
+- [X] T075 [US2] SpeechProcessingService.calculateSpeechAnalysis() in `backend/src/services/speechProcessingService.ts`
   - Input/Return: `speech: Speech, correlationId: string`; Return: `SpeechAnalysis`
   - Logic: speechRate; filler regex; pauseCount; averageConfidence
   - Reference: Appendix B — calculateSpeechAnalysis 1–16
@@ -471,7 +471,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit tests pass
   - File: backend/src/services/speechProcessingService.ts
 
-- [ ] T076 [US2] Processing worker loop in `backend/src/workers/processingWorker.ts`
+- [X] T076 [US2] Processing worker loop in `backend/src/workers/processingWorker.ts`
   - Input/Return: n/a; Return: worker process
   - Logic: claim→process→complete; fail handling
   - Reference: Appendix B — Queue+Processing; Appendix E — worker tests
