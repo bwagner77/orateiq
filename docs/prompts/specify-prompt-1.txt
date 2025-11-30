@@ -1,0 +1,2000 @@
+Create a detailed feature specification for the **Core Speech Analysis** feature in the OrateIQ platform. This spec covers **UC-1: Record & Process Speech** and **UC-2: View Speech Feedback** - the foundational user journey that delivers the core value proposition.
+
+---
+
+## Context
+
+**Project**: OrateIQ - AI-powered public speaking improvement platform  
+**Constitution**: `. specify/constitution.md` (reference for compliance)  
+**Template**: `.specify/templates/spec-template.md`  
+**Feature**: Core Speech Analysis (UC-1 + UC-2)  
+**Branch**: `core-speech-analysis`
+
+---
+
+## Project Overview
+
+**OrateIQ** helps individuals improve public speaking through AI-powered speech analysis and feedback. Users record or upload speeches, receive detailed AI-generated feedback on delivery (pacing, tone, clarity, filler words), and optionally receive feedback from human evaluators (coaches/peers).  Users can set improvement goals and track progress over time.
+
+**Target Users**:
+- **Public Speakers (Primary)**: Individuals seeking actionable feedback on speech delivery
+- **Evaluators**: Coaches or peers who review recordings and provide feedback
+- **Administrators**: System operators
+
+**Tech Stack**: 
+- Frontend: React 18.x with TailwindCSS 3.x
+- Backend: Express.js (Node.js 18.x) 
+- Database: MongoDB 7.0
+- Storage: Azure Blob Storage
+- AI Services: Azure Cognitive Services (Speech-to-Text), Azure OpenAI (feedback generation)
+- Containerization: Docker with docker-compose
+- Deployment: Azure Container Instances
+
+---
+
+## Feature Overview
+
+This specification covers the **complete core user journey**:
+
+1. **UC-1: Record & Process Speech** - User records or uploads audio, system processes it through AI pipeline (transcription → analysis → feedback generation)
+2. **UC-2: View Speech Feedback** - User views AI-generated feedback with detailed metrics, transcript, and actionable suggestions
+
+**Business Value**: These two use cases together form the **Minimum Viable Product (MVP)**.  Without both, users cannot experience the core value proposition.  UC-1 captures input, UC-2 delivers output.  They are tightly coupled but independently testable.
+
+**Dependencies**: 
+- UC-3 (Set Goals), UC-4 (Track Progress), UC-5 (Evaluator Feedback) build upon this foundation but are not required for core functionality. 
+
+---
+
+## PART 1: UC-1 - Record & Process Speech
+
+### User Scenarios & Testing
+
+#### **User Story 1 - Browser Microphone Recording (Priority: P1)** 🎯 **MVP**
+
+**As a** public speaker  
+**I want to** record my speech directly in the browser using my microphone  
+**So that** I can quickly capture practice sessions without external tools and receive AI feedback on my delivery
+
+**Why this priority**: Core value proposition - provides immediate, frictionless way to capture audio without leaving the platform.  Most users will prefer this over external recording tools.
+
+**Independent Test**: User clicks "Record New Speech", grants mic permission, speaks for 30 seconds, stops recording, previews playback, adds title, saves, sees recording appear in dashboard with "Processing" status.  Delivers immediate value: persistent audio storage and queued analysis.
+
+**Acceptance Scenarios**:
+
+1. **Given** I am an authenticated speaker on the dashboard  
+   **When** I click "Record New Speech"  
+   **Then** browser prompts for microphone permission
+
+2. **Given** microphone permission granted  
+   **When** I click "Start Recording"  
+   **Then** I see a timer (MM:SS format), recording indicator (red pulsing icon), and Stop button
+
+3. **Given** recording is in progress  
+   **When** I speak  
+   **Then** I see timer incrementing and recording indicator active
+
+4. **Given** recording is active for 14 minutes 30 seconds  
+   **When** timer reaches 14:45  
+   **Then** I see warning: "Recording will stop in 15 seconds"
+
+5. **Given** recording reaches 15:00 duration  
+   **When** maximum duration reached  
+   **Then** recording automatically stops and preview screen appears
+
+6. **Given** recording in progress  
+   **When** I click "Stop Recording"  
+   **Then** recording stops and preview screen appears with:
+   - Audio playback controls (play/pause my recording)
+   - Title field (pre-filled: "Recording - [Date] [Time]")
+   - Description field (optional, placeholder: "Add notes about this recording...")
+   - "Save Recording" button (primary, prominent)
+   - "Discard" button (secondary, less prominent)
+
+7. **Given** I am on preview screen  
+   **When** I click play button  
+   **Then** I hear my recording play back with visible playback progress
+
+8. **Given** I am on preview screen  
+   **When** I edit the title to "Team Presentation Practice"  
+   **And** I add description "First full run-through"  
+   **And** I click "Save Recording"  
+   **Then** upload progress appears showing:
+   - Progress bar (0-100%, animated)
+   - Percentage text ("45% complete")
+   - File size uploaded / total ("12 MB / 28 MB")
+   - "Cancel Upload" button
+
+9. **Given** upload in progress  
+   **When** upload reaches 100%  
+   **Then** I see success toast (displays for 3 seconds): "✓ Recording uploaded successfully!  Processing will take up to 5 minutes."  
+   **And** countdown appears (2 seconds): "Redirecting to dashboard in 2...  1..."  
+   **And** I am redirected to dashboard
+
+10. **Given** I am redirected to dashboard  
+    **When** page loads  
+    **Then** I see my new recording "Team Presentation Practice" with:
+    - Status badge: "Processing" (blue, animated spinner icon)
+    - Recorded date/time
+    - Duration: "3:07"
+    - Actions: View (disabled), Delete (enabled)
+
+11. **Given** I am recording  
+    **When** I attempt to navigate away or close tab  
+    **Then** browser shows confirmation: "Recording in progress. Leave page?  Recording will be lost."
+
+12. **Given** I am on preview screen (not yet saved)  
+    **When** I attempt to navigate away  
+    **Then** browser shows confirmation: "Unsaved recording.  Leave page? Recording will be lost."
+
+13. **Given** upload in progress  
+    **When** I attempt to navigate away  
+    **Then** browser shows confirmation: "Upload in progress. Leave page? Upload may be lost."
+
+**Edge Cases**:
+
+- **Microphone permission denied**: Show error message: "Microphone access required to record speech.  Please enable microphone permissions in your browser settings." + browser-specific instructions (Chrome/Firefox/Safari) + "Or [Upload a Recording →](#)" link as alternative
+- **Browser doesn't support MediaRecorder API**: Show warning banner: "Your browser doesn't support recording.  Please use Chrome, Firefox, Edge, or Safari.  Or [Upload a Recording →](#)" + hide Record button, show only Upload option
+- **Recording shorter than 10 seconds**: Show error after stop: "Recording too short.  Minimum 10 seconds required.  Please record again."
+- **Network drops during upload**: Auto-retry once after 5 seconds; if retry fails, show error: "Upload failed due to network issue. Please check your connection and try again." with "Retry Upload" button
+
+---
+
+#### **User Story 2 - Upload Pre-Recorded Audio File (Priority: P1)** 🎯 **MVP**
+
+**As a** public speaker  
+**I want to** upload an existing audio file from my device  
+**So that** I can analyze speeches I recorded elsewhere (phone, external recorder, previous sessions)
+
+**Why this priority**: Essential flexibility - users may prefer dedicated recording apps, practice offline, or analyze past recordings.  Equally important as browser recording for comprehensive coverage.
+
+**Independent Test**: User clicks "Upload Recording", selects MP3 file from device, previews metadata, edits title, clicks "Upload Recording", sees progress bar, recording appears in dashboard with "Processing" status.  Delivers value: analyze any audio file regardless of recording method.
+
+**Acceptance Scenarios**:
+
+1. **Given** I am an authenticated speaker on the dashboard  
+   **When** I click "Upload Recording"  
+   **Then** I see a drag-and-drop zone with:
+   - Dashed border (primary color)
+   - Upload icon (large, centered)
+   - Text: "Drag audio file here or click to browse"
+   - Supported formats note: "MP3, WAV, M4A, OGG (max 100MB)"
+
+2. **Given** I am on upload page  
+   **When** I click the drag-drop zone  
+   **Then** file picker opens showing audio files
+
+3. **Given** file picker is open  
+   **When** I select a valid audio file (MP3, WAV, M4A, or OGG, ≤100MB, ≥10sec duration, ≤30min duration)  
+   **Then** preview screen appears with:
+   - File icon + filename
+   - Metadata display: Format (MP3), Size (28. 5 MB), Duration (3:45)
+   - Title field (pre-filled with filename or default)
+   - Description field (optional)
+   - "Upload Recording" button (primary)
+   - "Cancel" button (secondary)
+
+4. **Given** I am on upload page  
+   **When** I drag a valid audio file over the drop zone  
+   **Then** drop zone highlights (blue border, light blue background, scale slightly larger)
+
+5. **Given** drop zone is highlighted  
+   **When** I drop the audio file  
+   **Then** preview screen appears with file metadata
+
+6. **Given** I am on preview screen  
+   **When** I edit title to "Keynote Rehearsal"  
+   **And** I add description "First full run-through for conference"  
+   **And** I click "Upload Recording"  
+   **Then** upload progress appears showing:
+   - Progress bar (0-100%, smooth animation)
+   - Percentage text ("45% complete")
+   - File size uploaded / total ("12 MB / 28 MB")
+   - Upload speed (optional: "2.5 MB/s")
+   - "Cancel Upload" button
+
+7. **Given** upload is at 45%  
+   **When** I click "Cancel Upload"  
+   **Then** upload stops immediately  
+   **And** I see confirmation toast: "Upload canceled"  
+   **And** I return to upload page (can select different file)
+
+8. **Given** upload reaches 100%  
+   **When** upload completes  
+   **Then** I see success toast (3 seconds): "✓ Recording uploaded successfully! Processing will take up to 5 minutes."  
+   **And** countdown (2 seconds): "Redirecting to dashboard in 2... 1..."  
+   **And** I am redirected to dashboard
+
+9.  **Given** I am redirected to dashboard  
+   **When** page loads  
+   **Then** I see "Keynote Rehearsal" recording with:
+   - Status: "Processing" (blue badge, spinner)
+   - Upload timestamp
+   - Duration: "3:45"
+
+**Edge Cases**:
+
+- **Unsupported format (e.g., AVI, MP4 video, TXT)**: Show error immediately after file selection: "Unsupported format. Please use MP3, WAV, M4A, or OGG audio files." with "Choose Another File" button
+- **File too large (>100MB)**: Show error: "File too large (max 100MB). Your file is 150MB. Consider compressing audio or trimming length."
+- **File too short (<10 seconds)**: Show error after metadata extraction: "Audio too short. Minimum 10 seconds required.  Your file is 5 seconds."
+- **File too long (>30 minutes)**: Show error: "Audio too long. Maximum 30 minutes allowed. Your file is 45 minutes.  Please trim before uploading."
+- **Corrupted audio file**: Show error: "Unable to read audio file. File may be corrupted.  Please try a different file."
+- **Network drop during upload**: Auto-retry once (5 second delay); if fails, show: "Upload failed due to network issue.  Please check your connection and try again." with "Retry Upload" button
+
+---
+
+#### **User Story 3 - View Processing Status (Priority: P1)** 🎯 **MVP**
+
+**As a** public speaker  
+**I want to** see real-time status updates for my recordings as they process  
+**So that** I know when feedback will be available and can track progress
+
+**Why this priority**: Essential for user experience - processing takes up to 5 minutes.  Without status visibility, users don't know if system is working.  Reduces anxiety and support requests.
+
+**Independent Test**: User uploads recording, stays on dashboard, sees status change from "Processing" → "Transcribing" → "Analyzing" → "Ready" over 5 minutes without refreshing page. Delivers value: confidence that system is working, clear expectations.
+
+**Acceptance Scenarios**:
+
+1. **Given** I have a recording with status "Processing"  
+   **When** I am on the dashboard  
+   **Then** status badge shows "Processing" with blue animated spinner icon
+
+2. **Given** processing progresses to transcription stage  
+   **When** status updates (polling every 10 seconds detects change)  
+   **Then** status badge smoothly transitions to "Transcribing..." with blue spinner  
+   **And** transition is animated (fade/slide, not jarring)
+
+3. **Given** transcription completes and analysis begins  
+   **When** status updates  
+   **Then** status badge changes to "Analyzing..." with blue spinner
+
+4. **Given** analysis completes and feedback generation begins  
+   **When** status updates  
+   **Then** status badge changes to "Generating Feedback..." with blue spinner
+
+5. **Given** feedback generation completes  
+   **When** status updates to "Ready"  
+   **Then** status badge changes to "Ready" with green checkmark icon  
+   **And** "View Feedback" button becomes enabled (no longer grayed out)  
+   **And** I see toast notification: "✓ Feedback ready for [Recording Title]!  [View Now →]"  
+   **And** notification bell icon in navbar shows badge (+1 unread)
+
+6. **Given** I am on dashboard with processing recording  
+   **When** I refresh the page  
+   **Then** correct status is still displayed (persisted on server, not lost)
+
+7. **Given** I have multiple recordings processing  
+   **When** one completes  
+   **Then** only that recording's status updates (others remain in their current states)
+
+**Edge Cases**:
+
+- **Transcription fails**: Status shows "Transcription Failed" (red badge, X icon), tooltip: "Speech-to-text service encountered an error", "Retry" button appears
+- **Analysis fails**: Status shows "Analysis Failed" (red badge, X icon), "Retry" button appears
+- **Feedback generation fails**: Status shows "Feedback Delayed" (yellow badge, warning icon), tooltip: "Feedback generation is taking longer than expected.  You'll be notified when ready.", system auto-retries in background
+- **All services fail after retries**: Status shows "Processing Error" (red badge), "Contact Support" button with pre-filled error details
+
+---
+
+#### **User Story 4 - Receive Notifications When Feedback Ready (Priority: P2)**
+
+**As a** public speaker  
+**I want to** be notified when my speech feedback is ready  
+**So that** I can review it promptly even if I've left the site
+
+**Why this priority**: Important for user engagement - processing takes up to 5 minutes, users may navigate away. Notifications bring them back to view feedback. 
+
+**Independent Test**: User uploads recording, closes browser, receives email 5 minutes later, returns to site, sees in-app notification with link to feedback. Delivers value: timely awareness without requiring active monitoring.
+
+**Acceptance Scenarios**:
+
+1. **Given** my recording finishes processing  
+   **And** I am actively on the site  
+   **When** status becomes "Ready"  
+   **Then** I see toast notification (5 second display): "✓ Feedback ready for [Recording Title]! [View Now →]"  
+   **And** notification bell icon shows badge with count
+
+2. **Given** my recording finishes processing  
+   **And** I have email notifications enabled  
+   **When** status becomes "Ready"  
+   **Then** I receive email within 1 minute with:
+   - Subject: "OrateIQ: Your speech feedback is ready"
+   - Body: "Feedback is now available for your recording '[Title]'.  [View Feedback →]" (button/link)
+   - Sender: "OrateIQ Notifications <noreply@orateiq. com>"
+
+3. **Given** I have unread notifications  
+   **When** I view any page  
+   **Then** notification bell icon in navbar shows red badge with count (e.g., "3")
+
+4. **Given** I click notification bell icon  
+   **When** dropdown opens  
+   **Then** I see:
+   - List of recent notifications (max 10, most recent first)
+   - Each notification shows: Icon, message, timestamp ("2 minutes ago"), read/unread indicator
+   - "Mark all as read" link
+   - "View all notifications" link (if more than 10)
+
+5. **Given** I click a notification  
+   **When** I select "Feedback ready for Team Presentation"  
+   **Then** I am navigated to that recording's feedback page  
+   **And** notification is marked as read  
+   **And** badge count decrements
+
+6. **Given** I have email notifications disabled in settings  
+   **When** feedback becomes ready  
+   **Then** I receive in-app notification only (no email sent)
+
+**Edge Cases**:
+
+- **Email delivery fails**: System logs error, retries once after 5 minutes, if fails again, user still has in-app notification
+- **User has no email on file**: System skips email notification, only sends in-app
+- **Notification service unavailable**: Processing completes normally, notification queued for retry, user can still see "Ready" status on dashboard
+
+---
+
+### Edge Cases (UC-1 General)
+
+- **What happens when microphone not available (no mic hardware)? **  
+  → Error: "No microphone detected. Please connect a microphone or [Upload a Recording →](#)."
+
+- **What happens when storage quota exceeded (user uploads many large files)?**  
+  → Error: "Storage limit reached. Please delete old recordings or contact support to upgrade." (future: implement storage limits per user tier)
+
+- **What happens when concurrent uploads (user tries to upload multiple files)?**  
+  → Queue uploads sequentially, show message: "Previous upload in progress. This upload will start automatically when ready." (alternatively: allow concurrent with separate progress bars)
+
+- **What happens when server storage full (rare admin issue)?**  
+  → HTTP 507 error → Show: "Storage temporarily unavailable. Please try again in a few minutes or contact support if issue persists."
+
+- **What happens when Speech-to-Text service unavailable (Azure outage)?**  
+  → Recording and audio saved, status remains "Uploaded", system auto-retries transcription (exponential backoff: 1min, 2min, 4min), user sees "Transcription pending" with option to manually retry after 15 minutes
+
+- **What happens when Speech Analysis service fails?**  
+  → Transcript saved, status remains "Transcripted", auto-retry (3 attempts), manual retry option, user can still view transcript even without analysis
+
+- **What happens when Feedback Generation service fails?**  
+  → Analysis saved, status remains "Analyzed", auto-retry (3 attempts), user sees "Feedback generation delayed", can still view transcript and raw analysis scores
+
+- **What happens when user has no goals set (progress snapshots)?**  
+  → Feedback still generated and stored, progress snapshots NOT created (UC-3 will backfill when user sets goals later)
+
+- **What happens when user deletes recording during processing?**  
+  → Processing halts immediately, all associated data deleted (audio file, partial transcript, analysis), notification NOT sent
+
+---
+
+## PART 2: UC-2 - View Speech Feedback
+
+### User Scenarios & Testing
+
+#### **User Story 5 - View AI Feedback Summary (Priority: P1)** 🎯 **MVP**
+
+**As a** public speaker  
+**I want to** view a summary of AI-generated feedback for my recording  
+**So that** I understand my overall performance and key areas for improvement
+
+**Why this priority**: Core value delivery - without viewing feedback, UC-1 (recording) has no payoff. This is where users see the value of the AI analysis.
+
+**Independent Test**: User clicks "View Feedback" on a "Ready" recording, sees feedback page with overall score, AI comments, and high-level insights. Delivers immediate value: actionable suggestions for improvement.
+
+**Acceptance Scenarios**:
+
+1. **Given** I am on the dashboard  
+   **And** I have a recording with status "Ready"  
+   **When** I click "View Feedback" button on the recording card  
+   **Then** I am navigated to the feedback page for that recording
+
+2. **Given** I am on the feedback page  
+   **When** page loads  
+   **Then** I see:
+   - Recording title at top (large, prominent: "Team Presentation Practice")
+   - Recording metadata: Date ("Jan 15, 2025"), Duration ("3:07"), Status ("Ready")
+   - Overall score (large, centered: "7. 8/10" with circular progress indicator)
+   - AI feedback comments (paragraph format, 3-5 sentences with actionable suggestions)
+
+3. **Given** I am viewing feedback  
+   **When** I scroll down  
+   **Then** I see sections for:
+   - "Key Strengths" (bulleted list, 2-3 items, green checkmarks)
+   - "Areas for Improvement" (bulleted list, 2-3 items, yellow warning icons)
+   - "Actionable Recommendations" (numbered list, 3-5 specific suggestions)
+
+4. **Given** AI feedback comments are long (>500 words)  
+   **When** page loads  
+   **Then** I see first 200 words with "Read More" button  
+   **When** I click "Read More"  
+   **Then** full feedback expands smoothly (animated)
+
+5. **Given** I am on feedback page  
+   **When** I click "Back to Dashboard" button  
+   **Then** I return to dashboard (recording remains "Ready" status)
+
+6. **Given** feedback is loading  
+   **When** page is fetching data  
+   **Then** I see skeleton loading state (not blank page or spinner):
+   - Animated gradient placeholders for title, score, comments
+   - Professional loading experience (not jarring)
+
+**Edge Cases**:
+
+- **Feedback not yet generated (status still "Analyzing")**: Show message: "Feedback is still being generated. Check back in a few minutes." with "Refresh" button
+- **Feedback generation failed permanently**: Show error: "We couldn't generate feedback for this recording. Please contact support." with recording details for troubleshooting
+- **Very short recording (<30 seconds)**: Feedback may be limited, show note: "Note: Short recordings may have limited feedback. For deeper insights, try recording for at least 1 minute."
+
+---
+
+#### **User Story 6 - View Detailed Metric Breakdown (Priority: P1)** 🎯 **MVP**
+
+**As a** public speaker  
+**I want to** see detailed scores for specific metrics (pacing, tone, clarity, filler words)  
+**So that** I can understand exactly where I'm strong and where I need improvement
+
+**Why this priority**: Essential for actionable feedback - overall score alone isn't enough. Users need specific metrics to focus their improvement efforts.
+
+**Independent Test**: User views feedback page, sees metric cards with scores, visual indicators, and metric-specific suggestions. Delivers value: clear, measurable areas for practice.
+
+**Acceptance Scenarios**:
+
+1. **Given** I am on the feedback page  
+   **When** I scroll to "Detailed Metrics" section  
+   **Then** I see 4 metric cards in a grid (2x2 on desktop, stacked on mobile):
+   - Pacing (score + icon)
+   - Tone (score + icon)
+   - Clarity (score + icon)
+   - Filler Words (count + icon)
+
+2. **Given** I am viewing the Pacing metric card  
+   **When** I examine it  
+   **Then** I see:
+   - Metric name: "Pacing" (bold)
+   - Score: "7. 5/10" (large, colored: green if >7, yellow if 5-7, red if <5)
+   - Visual indicator: Progress bar or circular gauge
+   - Speech rate: "145 words/minute" (detail text)
+   - Brief insight: "Good pace overall.  Consider slowing down during complex points." (1-2 sentences)
+
+3.  **Given** I am viewing the Tone metric card  
+   **When** I examine it  
+   **Then** I see:
+   - Metric name: "Tone"
+   - Score: "8.0/10" (green)
+   - Sentiment: "Positive and confident" (detail text)
+   - Brief insight: "Your tone conveys enthusiasm. Maintain this energy throughout."
+
+4. **Given** I am viewing the Clarity metric card  
+   **When** I examine it  
+   **Then** I see:
+   - Metric name: "Clarity"
+   - Score: "6.8/10" (yellow)
+   - Language complexity: "Moderate" (detail text)
+   - Brief insight: "Some sentences were complex. Try shorter, simpler phrasing for key points."
+
+5. **Given** I am viewing the Filler Words card  
+   **When** I examine it  
+   **Then** I see:
+   - Metric name: "Filler Words"
+   - Count: "23 occurrences" (large number, red if >20, yellow if 10-20, green if <10)
+   - Breakdown: "um: 12, uh: 7, like: 4" (detail text)
+   - Brief insight: "Reduce filler words by pausing instead of filling silence."
+
+6. **Given** metric cards are responsive  
+   **When** I view on mobile (<768px width)  
+   **Then** cards stack vertically (one per row)  
+   **And** remain readable and visually appealing
+
+7. **Given** I want to understand a metric better  
+   **When** I hover over (desktop) or tap (mobile) the info icon next to "Pacing"  
+   **Then** I see tooltip: "Pacing measures how fast you speak and whether you vary your speed appropriately."
+
+**Edge Cases**:
+
+- **Analysis incomplete (only partial metrics available)**: Show available metrics, display "Calculating..." for missing ones
+- **Extreme outlier scores (e.g., 200 filler words)**: Cap display at reasonable max, show note: "Exceptionally high count.  Focus on reducing filler words significantly."
+
+---
+
+#### **User Story 7 - View Full Transcript (Priority: P2)**
+
+**As a** public speaker  
+**I want to** view the full transcript of my speech  
+**So that** I can see exactly what I said and identify specific areas mentioned in feedback
+
+**Why this priority**: Valuable for detailed review - users can see their exact words, find specific passages mentioned in feedback, and identify patterns.
+
+**Independent Test**: User clicks "View Transcript" tab on feedback page, sees full text with timestamps, word count, and ability to search/navigate. Delivers value: precise reference for improvement.
+
+**Acceptance Scenarios**:
+
+1. **Given** I am on the feedback page  
+   **When** I click "Transcript" tab (next to "Feedback Summary" tab)  
+   **Then** transcript view loads showing:
+   - Full transcript text (easy-to-read font, adequate spacing)
+   - Word count: "487 words" (displayed at top)
+   - Language: "English (US)" (displayed at top)
+   - Timestamps: Every ~30 seconds of speech (e.g., "[0:00]", "[0:32]", "[1:05]")
+
+2. **Given** transcript contains filler words  
+   **When** I view transcript  
+   **Then** filler words are highlighted in yellow background:
+   - "um", "uh", "like" (when used as filler), "you know", "kind of"
+   - Hover tooltip shows: "Filler word - consider pausing instead"
+
+3. **Given** transcript contains long pauses (>3 seconds)  
+   **When** I view transcript  
+   **Then** pauses are indicated with: "[pause: 4s]" in gray italics
+
+4. **Given** I want to find specific content  
+   **When** I use search box at top of transcript  
+   **And** I type "innovation"  
+   **Then** all instances of "innovation" are highlighted in blue  
+   **And** I see count: "3 matches"  
+   **And** I can navigate between matches with prev/next buttons
+
+5. **Given** I want to jump to a specific time  
+   **When** I click a timestamp "[1:05]"  
+   **Then** audio player (if available) jumps to that timestamp  
+   **And** that section of transcript is highlighted
+
+6. **Given** transcript is long (>1000 words)  
+   **When** page loads  
+   **Then** I see scroll indicator showing my position in transcript  
+   **And** smooth scrolling to navigate
+
+7. **Given** I want to copy transcript  
+   **When** I click "Copy Transcript" button  
+   **Then** full transcript (without timestamps) is copied to clipboard  
+   **And** I see confirmation toast: "Transcript copied to clipboard"
+
+**Edge Cases**:
+
+- **Transcription confidence low (<70%)**: Show warning banner: "Transcription accuracy may be lower due to audio quality.  Some words may be incorrect."
+- **Multiple speakers detected**: Note: "Multiple speakers detected. This feature is optimized for single speaker analysis." (future: implement speaker diarization)
+- **Non-English speech**: Show detected language, note: "Feedback optimized for English.  Analysis for [detected language] may be limited."
+
+---
+
+### Edge Cases (UC-2 General)
+
+- **What happens when user tries to view feedback for recording still processing?**  
+  → "View Feedback" button disabled (grayed out), tooltip: "Feedback available when processing completes"
+
+- **What happens when feedback data is corrupted/incomplete?**  
+  → Show error message: "Unable to load feedback. Please try refreshing.  If issue persists, contact support." with "Refresh" and "Report Issue" buttons
+
+- **What happens when user has no recordings yet?**  
+  → Dashboard shows empty state: Illustration + "No recordings yet" + "Record your first speech to get started" + prominent "Record New Speech" button
+
+- **What happens when all recordings are still processing?**  
+  → Dashboard shows recordings with processing statuses, message: "Your recordings are being analyzed. You'll be notified when feedback is ready."
+
+---
+
+## Data Model
+
+### Entity Definitions
+
+#### Speech
+**Purpose**: Represents a recorded or uploaded speech and its processing lifecycle. 
+
+**Attributes**:
+- `id` (String, UUID): Unique identifier
+- `userId` (String): Owner of the recording (foreign key → User)
+- `title` (String, required, max 200 chars): User-provided title
+- `description` (String, optional, max 1000 chars): User-provided description
+- `recordDate` (DateTime, required): When recording was created
+- `status` (Enum, required): Current processing state
+  - Values: `staging`, `uploaded`, `transcripting`, `analyzed`, `feedback_ready`, `archived`
+  - Default: `staging`
+- `audioMetadataId` (String): Reference to AudioMetadata (foreign key)
+- `transcriptId` (String, nullable): Reference to Transcript (null until transcription complete)
+- `speechAnalysisId` (String, nullable): Reference to SpeechAnalysis (null until analysis complete)
+- `createdAt` (DateTime, auto-generated): Record creation timestamp
+- `updatedAt` (DateTime, auto-generated): Last modification timestamp
+
+**Relationships**:
+- Speech **has-one** AudioMetadata (1:1, composite - delete AudioMetadata when Speech deleted)
+- Speech **has-one** Transcript (1:1, composite)
+- Speech **has-one** SpeechAnalysis (1:1, composite)
+- Speech **has-many** Feedback (1:many, composite)
+- Speech **belongs-to** User (many:1)
+
+**Constraints**:
+- `title`: Required, max 200 characters
+- `description`: Optional, max 1000 characters
+- `status`: Must be one of enum values
+- `userId`: Required, must reference existing User
+
+**Methods** (behavioral operations, not database columns):
+- `markStaging()`: Set status to 'staging'
+- `markUploaded()`: Set status to 'uploaded'
+- `markTranscripting()`: Set status to 'transcripting'
+- `markAnalyzed()`: Set status to 'analyzed'
+- `markFeedbackReady()`: Set status to 'feedback_ready'
+- `markArchived()`: Set status to 'archived'
+
+---
+
+#### AudioMetadata
+**Purpose**: Stores metadata about the uploaded/recorded audio file.
+
+**Attributes**:
+- `id` (String, UUID): Unique identifier
+- `speechId` (String): Reference to parent Speech
+- `filePath` (String, required): Storage location (e.g., Azure Blob Storage URL or path)
+- `format` (Enum, required): Audio format
+  - Values: `MP3`, `WAV`, `M4A`, `OGG`
+- `fileSize` (Integer, required): Size in bytes
+- `duration` (Float, required): Duration in seconds
+- `sampleRate` (Integer, optional): Audio sample rate in Hz (e.g., 44100)
+- `uploadedAt` (DateTime, auto-generated): Upload timestamp
+
+**Relationships**:
+- AudioMetadata **belongs-to** Speech (1:1)
+
+**Constraints**:
+- `fileSize`: Must be ≤ 104857600 (100MB)
+- `duration`: Must be ≥ 10 seconds and ≤ 1800 seconds (30 minutes)
+- `format`: Must be one of supported formats
+
+---
+
+#### Transcript
+**Purpose**: Stores speech-to-text transcription results.
+
+**Attributes**:
+- `id` (String, UUID): Unique identifier
+- `speechId` (String): Reference to parent Speech
+- `text` (Text, required): Full transcript text (no length limit)
+- `wordCount` (Integer, required): Number of words in transcript
+- `language` (String, required): Detected language (ISO 639-1 code, e.g., "en-US", "es-ES")
+- `confidence` (Float, optional): Transcription confidence score (0. 0-1.0, where 1.0 = 100% confident)
+- `generatedAt` (DateTime, auto-generated): When transcription was completed
+
+**Relationships**:
+- Transcript **belongs-to** Speech (1:1)
+
+**Methods**:
+- `calculateWordCount()`: Count words in `text` field, update `wordCount`
+
+---
+
+#### SpeechAnalysis
+**Purpose**: Stores AI-generated analysis metrics for speech delivery.
+
+**Attributes**:
+- `id` (String, UUID): Unique identifier
+- `speechId` (String): Reference to parent Speech
+- `pacingScore` (Float, required): Pacing quality score (0.0-10.0)
+- `toneScore` (Float, required): Tone quality score (0.0-10.0)
+- `clarityScore` (Float, required): Clarity score (0.0-10.0)
+- `fillerWordCount` (Integer, required): Count of filler words (um, uh, like, etc.)
+- `speechRate` (Float, required): Speaking rate in words per minute (WPM)
+- `pauseCount` (Integer, optional): Number of significant pauses (>2 seconds)
+- `analysisDate` (DateTime, auto-generated): When analysis was completed
+
+**Relationships**:
+- SpeechAnalysis **belongs-to** Speech (1:1)
+
+**Constraints**:
+- `pacingScore`, `toneScore`, `clarityScore`: Must be 0.0-10.0
+- `fillerWordCount`: Must be ≥ 0
+- `speechRate`: Must be > 0 (typically 100-200 WPM)
+
+---
+
+#### Feedback (Abstract)
+**Purpose**: Abstract base entity for all feedback types (AI and Evaluator).
+
+**Attributes**:
+- `id` (String, UUID): Unique identifier
+- `speechId` (String): Reference to Speech being evaluated
+- `comments` (Text, required): Feedback text/comments
+- `overallScore` (Float, required): Overall evaluation score (0.0-10.0)
+- `createdDate` (DateTime, auto-generated): When feedback was created
+
+**Relationships**:
+- Feedback **belongs-to** Speech (many:1, one Speech can have multiple Feedback entries)
+
+**Inheritance**:
+- **AIFeedback** extends Feedback (adds AI-specific attributes)
+- **EvaluatorFeedback** extends Feedback (adds evaluator-specific attributes, UC-5)
+
+**Constraints**:
+- `overallScore`: Must be 0.0-10.0
+- `comments`: Required, min 10 characters
+
+---
+
+#### AIFeedback (extends Feedback)
+**Purpose**: Stores AI-generated feedback with model-specific metadata.
+
+**Attributes** (inherits all from Feedback, plus):
+- `modelVersion` (String, required): AI model version used (e.g., "gpt-4-2024-01", "gpt-4o-2024-05")
+- `sentimentScore` (Float, optional): Speech sentiment analysis (-1.0 to 1. 0, where -1=negative, 0=neutral, 1=positive)
+- `languageComplexity` (Float, optional): Language complexity metric (0.0-10.0, higher = more complex vocabulary/structure)
+
+**Relationships**:
+- AIFeedback **is-a** Feedback (inheritance)
+
+**Constraints**:
+- `sentimentScore`: Must be -1. 0 to 1.0 (if provided)
+- `languageComplexity`: Must be 0. 0-10.0 (if provided)
+
+---
+
+#### User
+**Purpose**: Authenticated user account.
+
+**Attributes**:
+- `userId` (String, UUID): Unique identifier
+- `name` (String, required): User's full name
+- `email` (String, unique, required): Email address for login and notifications
+- `passwordHash` (String, required): Hashed password (never store plain text)
+- `roles` (Array of String): User roles (e.g., ["Speaker"], ["Speaker", "Evaluator"], ["Admin"])
+- `emailNotificationsEnabled` (Boolean, default true): Whether user receives email notifications
+- `createdAt` (DateTime, auto-generated): Account creation date
+- `lastLoginAt` (DateTime, nullable): Last login timestamp
+
+**Relationships**:
+- User **has-many** Speech (1:many, user owns many recordings)
+- User **has-many** UserRole (1:many, user assigned to multiple roles)
+
+**Constraints**:
+- `email`: Must be valid email format, unique across all users
+- `roles`: Must include at least one role ("Speaker", "Evaluator", or "Admin")
+- `name`: Required, max 100 characters
+
+**Methods**:
+- `addRole(role)`: Add a role to user's roles array
+- `removeRole(role)`: Remove a role from user's roles array
+- `hasRole(role)`: Check if user has specific role
+
+---
+
+#### UserRole
+**Purpose**: Defines available user roles and permissions (reference data).
+
+**Attributes**:
+- `id` (String, UUID): Unique identifier
+- `roleName` (String, unique, required): Role name (e.g., "Speaker", "Evaluator", "Admin")
+- `description` (String, required): Role description and permissions
+
+**Predefined Roles**:
+- **Speaker**: Can record/upload speeches, view own feedback, set goals, track progress
+- **Evaluator**: Can view assigned speeches, submit evaluator feedback (UC-5), optionally has Speaker role too
+- **Admin**: Full system access, user management, system configuration
+
+**Relationships**:
+- UserRole **assigned-to** User (many:many via User. roles array)
+
+---
+
+### Entity Relationships Summary
+
+```
+User (1) ───owns──→ (many) Speech
+                        │
+                        ├─ has-one ──→ AudioMetadata
+                        ├─ has-one ──→ Transcript
+                        ├─ has-one ──→ SpeechAnalysis
+                        └─ has-many ──→ Feedback
+                                          │
+                                          ├─ AIFeedback (inheritance)
+                                          └─ EvaluatorFeedback (inheritance, UC-5)
+
+User (many) ───assigned-to──→ (many) UserRole
+```
+
+**Cardinality**:
+- One User owns **many** Speeches (0..*)
+- One Speech has **exactly one** AudioMetadata (1)
+- One Speech has **exactly one** Transcript (1)
+- One Speech has **exactly one** SpeechAnalysis (1)
+- One Speech has **many** Feedback entries (0..*, can have multiple AI feedback versions or evaluator feedback)
+- One User has **many** UserRoles (1.. *, at least one role required)
+
+**Composite Relationships** (cascade delete):
+- When Speech deleted → AudioMetadata, Transcript, SpeechAnalysis, all Feedback are also deleted
+- When User deleted → all owned Speeches (and their composites) are deleted
+
+---
+
+### Future Entities (Not in UC-1/UC-2)
+
+The following entities are designed but not implemented in this specification (deferred to UC-3, UC-4, UC-5):
+
+- **Goal** (UC-3): User improvement goals
+- **GoalDefinition** (UC-3): Template for creating goals
+- **ProgressSnapshot** (UC-3/UC-4): Point-in-time progress tracking
+- **ProgressSummary** (UC-4): Aggregated progress metrics
+- **EvaluatorFeedback** (UC-5): Human evaluator feedback
+
+These entities will reference Speech and Feedback when implemented.
+
+---
+
+## API Specification
+
+### Authentication
+
+**All endpoints require JWT authentication** via `Authorization: Bearer <token>` header.
+
+**Token Format**:
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJ1c2VyMTIzIiwicm9sZXMiOlsiU3BlYWtlciJdLCJpYXQiOjE2MzI0MzIxMDB9.signature
+```
+
+**Unauthorized Response (401)**:
+```json
+{
+  "error": "Unauthorized",
+  "message": "Authentication required to access recordings",
+  "code": "AUTH_REQUIRED"
+}
+```
+
+**Forbidden Response (403)**:
+```json
+{
+  "error": "Forbidden",
+  "message": "Speaker role required to perform this action",
+  "code": "INSUFFICIENT_PERMISSIONS"
+}
+```
+
+---
+
+### UC-1 Endpoints (Recording & Processing)
+
+#### **POST /api/recordings/upload**
+
+**Description**: Upload audio file (browser recording or file upload) and initiate processing pipeline.
+
+**Authentication**: Required (Speaker role)
+
+**Content-Type**: `multipart/form-data`
+
+**Request Parameters**:
+- `title` (form field, string, required): Recording title (max 200 chars)
+- `description` (form field, string, optional): Recording description (max 1000 chars)
+- `audio` (file, required): Audio file (MP3, WAV, M4A, or OGG; 10sec-30min; max 100MB)
+
+**Request Example**:
+```http
+POST /api/recordings/upload HTTP/1.1
+Host: api.orateiq.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6... 
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary
+
+------WebKitFormBoundary
+Content-Disposition: form-data; name="title"
+
+Team Presentation Practice
+------WebKitFormBoundary
+Content-Disposition: form-data; name="description"
+
+First full run-through for Q1 presentation
+------WebKitFormBoundary
+Content-Disposition: form-data; name="audio"; filename="recording.mp3"
+Content-Type: audio/mpeg
+
+<binary audio data>
+------WebKitFormBoundary--
+```
+
+**Response (201 Created)**:
+```json
+{
+  "speechId": "sp_abc123xyz",
+  "status": "uploaded",
+  "title": "Team Presentation Practice",
+  "description": "First full run-through for Q1 presentation",
+  "audioMetadata": {
+    "format": "MP3",
+    "fileSize": 2456789,
+    "duration": 187.5,
+    "sampleRate": 44100
+  },
+  "createdAt": "2025-01-15T14:30:00. 000Z"
+}
+```
+
+**Error Responses**:
+
+**400 Bad Request** (validation failure):
+```json
+{
+  "error": "ValidationError",
+  "message": "Unsupported format.  Please use MP3, WAV, M4A, or OGG.",
+  "field": "audio",
+  "code": "INVALID_FORMAT"
+}
+```
+
+**413 Payload Too Large** (file >100MB):
+```json
+{
+  "error": "PayloadTooLarge",
+  "message": "File too large (max 100MB).  Your file is 150MB.",
+  "maxSize": 104857600,
+  "actualSize": 157286400,
+  "code": "FILE_TOO_LARGE"
+}
+```
+
+**422 Unprocessable Entity** (invalid audio duration):
+```json
+{
+  "error": "UnprocessableEntity",
+  "message": "Audio too short.  Minimum 10 seconds required.",
+  "minDuration": 10,
+  "actualDuration": 5. 2,
+  "code": "DURATION_TOO_SHORT"
+}
+```
+
+---
+
+#### **GET /api/recordings**
+
+**Description**: List authenticated user's recordings with filtering and pagination. 
+
+**Authentication**: Required (Speaker role)
+
+**Query Parameters**:
+- `status` (string, optional): Filter by status (uploaded, transcripting, analyzed, feedback_ready, archived)
+- `limit` (integer, optional, default 20, max 100): Results per page
+- `offset` (integer, optional, default 0): Pagination offset
+- `sort` (string, optional, default "createdAt:desc"): Sort field and order (e.g., "createdAt:desc", "title:asc")
+
+**Request Example**:
+```http
+GET /api/recordings? status=feedback_ready&limit=10&offset=0&sort=createdAt:desc HTTP/1.1
+Host: api.orateiq.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6... 
+```
+
+**Response (200 OK)**:
+```json
+{
+  "recordings": [
+    {
+      "speechId": "sp_abc123",
+      "title": "Team Presentation Practice",
+      "description": "First full run-through",
+      "status": "feedback_ready",
+      "createdAt": "2025-01-15T14:30:00.000Z",
+      "duration": 187.5,
+      "hasAIFeedback": true,
+      "hasEvaluatorFeedback": false,
+      "overallScore": 7.8
+    },
+    {
+      "speechId": "sp_def456",
+      "title": "Keynote Rehearsal",
+      "description": null,
+      "status": "feedback_ready",
+      "createdAt": "2025-01-14T10:15:00.000Z",
+      "duration": 425.0,
+      "hasAIFeedback": true,
+      "hasEvaluatorFeedback": false,
+      "overallScore": 8.2
+    }
+  ],
+  "pagination": {
+    "total": 15,
+    "limit": 10,
+    "offset": 0,
+    "hasMore": true
+  }
+}
+```
+
+**Response (200 OK - Empty)**:
+```json
+{
+  "recordings": [],
+  "pagination": {
+    "total": 0,
+    "limit": 20,
+    "offset": 0,
+    "hasMore": false
+  }
+}
+```
+
+---
+
+#### **GET /api/recordings/:speechId/status**
+
+**Description**: Get current processing status of a specific recording (used for polling).
+
+**Authentication**: Required (Speaker role, must own recording)
+
+**Path Parameters**:
+- `speechId` (string, required): Speech unique identifier
+
+**Request Example**:
+```http
+GET /api/recordings/sp_abc123/status HTTP/1.1
+Host: api.orateiq.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6...
+```
+
+**Response (200 OK)**:
+```json
+{
+  "speechId": "sp_abc123",
+  "status": "analyzing",
+  "statusUpdatedAt": "2025-01-15T14:32:15.000Z",
+  "processingStages": {
+    "upload": {
+      "status": "complete",
+      "completedAt": "2025-01-15T14:30:45.000Z"
+    },
+    "transcription": {
+      "status": "complete",
+      "completedAt": "2025-01-15T14:31:30.000Z"
+    },
+    "analysis": {
+      "status": "in_progress",
+      "startedAt": "2025-01-15T14:31:35.000Z"
+    },
+    "feedback": {
+      "status": "pending"
+    }
+  },
+  "estimatedCompletionTime": "2025-01-15T14:35:00.000Z"
+}
+```
+
+**Error Responses**:
+
+**404 Not Found**:
+```json
+{
+  "error": "NotFound",
+  "message": "Recording not found",
+  "code": "RECORDING_NOT_FOUND"
+}
+```
+
+**403 Forbidden** (user doesn't own recording):
+```json
+{
+  "error": "Forbidden",
+  "message": "You don't have permission to access this recording",
+  "code": "ACCESS_DENIED"
+}
+```
+
+---
+
+#### **DELETE /api/recordings/:speechId**
+
+**Description**: Delete a recording (cancels processing if in progress, removes all associated data).
+
+**Authentication**: Required (Speaker role, must own recording)
+
+**Path Parameters**:
+- `speechId` (string, required): Speech unique identifier
+
+**Request Example**:
+```http
+DELETE /api/recordings/sp_abc123 HTTP/1.1
+Host: api.orateiq.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6...
+```
+
+**Response (204 No Content)**:
+```
+(empty response body)
+```
+
+**Error Responses**:
+
+**404 Not Found**: Recording doesn't exist
+
+**403 Forbidden**: User doesn't own recording
+
+---
+
+### UC-2 Endpoints (Viewing Feedback)
+
+#### **GET /api/recordings/:speechId/feedback**
+
+**Description**: Get all feedback (AI and evaluator) for a specific recording.
+
+**Authentication**: Required (Speaker role, must own recording)
+
+**Path Parameters**:
+- `speechId` (string, required): Speech unique identifier
+
+**Request Example**:
+```http
+GET /api/recordings/sp_abc123/feedback HTTP/1.1
+Host: api.orateiq.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6...
+```
+
+**Response (200 OK)**:
+```json
+{
+  "speechId": "sp_abc123",
+  "title": "Team Presentation Practice",
+  "recordDate": "2025-01-15T14:30:00.000Z",
+  "duration": 187.5,
+  "overallScore": 7. 8,
+  "feedback": [
+    {
+      "feedbackId": "fb_ai_001",
+      "type": "ai",
+      "overallScore": 7.8,
+      "comments": "Your presentation demonstrated strong enthusiasm and clear structure. Key strengths include confident tone and logical flow of ideas.  To improve, focus on reducing filler words (especially 'um' and 'uh') which appeared 23 times, and consider varying your pacing to emphasize key points.  Your speech rate of 145 words per minute is good, but slowing down during complex explanations would enhance clarity.",
+      "keyStrengths": [
+        "Confident and enthusiastic tone throughout",
+        "Clear logical structure with distinct sections",
+        "Effective use of pauses for emphasis"
+      ],
+      "areasForImprovement": [
+        "High filler word count (23 occurrences) breaks flow",
+        "Pacing could vary more to emphasize key points",
+        "Some complex sentences reduced clarity"
+      ],
+      "actionableRecommendations": [
+        "Practice pausing instead of using filler words - count to 2 silently when thinking",
+        "Mark key points in notes to intentionally slow down during delivery",
+        "Break long sentences into shorter, punchier statements",
+        "Record practice sessions to build awareness of filler word patterns",
+        "Try the '3-breath' technique: pause and breathe before each major section"
+      ],
+      "modelVersion": "gpt-4-2024-01",
+      "sentimentScore": 0.75,
+      "languageComplexity": 6. 2,
+      "createdDate": "2025-01-15T14:34:00.000Z"
+    }
+  ],
+  "metrics": {
+    "pacing": {
+      "score": 7.5,
+      "speechRate": 145,
+      "insight": "Good pace overall.  Consider slowing down during complex points."
+    },
+    "tone": {
+      "score": 8.0,
+      "sentiment": "Positive and confident",
+      "insight": "Your tone conveys enthusiasm.  Maintain this energy throughout."
+    },
+    "clarity": {
+      "score": 6.8,
+      "languageComplexity": 6.2,
+      "insight": "Some sentences were complex. Try shorter, simpler phrasing for key points."
+    },
+    "fillerWords": {
+      "count": 23,
+      "breakdown": {
+        "um": 12,
+        "uh": 7,
+        "like": 4
+      },
+      "insight": "Reduce filler words by pausing instead of filling silence."
+    }
+  }
+}
+```
+
+**Response (200 OK - No feedback yet)**:
+```json
+{
+  "speechId": "sp_abc123",
+  "title": "Team Presentation Practice",
+  "recordDate": "2025-01-15T14:30:00.000Z",
+  "duration": 187.5,
+  "overallScore": null,
+  "feedback": [],
+  "metrics": null,
+  "message": "Feedback is still being generated. Check back in a few minutes."
+}
+```
+
+**Error Responses**:
+
+**404 Not Found**: Recording doesn't exist
+
+**403 Forbidden**: User doesn't own recording
+
+---
+
+#### **GET /api/recordings/:speechId/transcript**
+
+**Description**: Get full transcript with annotations (filler words highlighted, timestamps). 
+
+**Authentication**: Required (Speaker role, must own recording)
+
+**Path Parameters**:
+- `speechId` (string, required): Speech unique identifier
+
+**Request Example**:
+```http
+GET /api/recordings/sp_abc123/transcript HTTP/1.1
+Host: api.orateiq.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6...
+```
+
+**Response (200 OK)**:
+```json
+{
+  "speechId": "sp_abc123",
+  "transcriptId": "tr_xyz789",
+  "text": "Good morning everyone. [pause: 2s] Today, um, I want to talk about innovation in our industry. [pause: 3s] The key challenge we face is, uh, adapting to rapid technological change. Like, we need to be proactive rather than reactive.. .",
+  "wordCount": 487,
+  "language": "en-US",
+  "confidence": 0.92,
+  "fillerWords": [
+    {
+      "word": "um",
+      "positions": [23, 156, 289],
+      "count": 12
+    },
+    {
+      "word": "uh",
+      "positions": [78, 234],
+      "count": 7
+    },
+    {
+      "word": "like",
+      "positions": [145, 312],
+      "count": 4
+    }
+  ],
+  "timestamps": [
+    { "time": 0, "text": "Good morning everyone." },
+    { "time": 2, "text": "[pause: 2s]" },
+    { "time": 4, "text": "Today, um, I want to talk about innovation..." },
+    { "time": 32, "text": "The key challenge we face is, uh, adapting..." }
+  ],
+  "generatedAt": "2025-01-15T14:31:30.000Z"
+}
+```
+
+**Response (404 Not Found - Transcript not yet available)**:
+```json
+{
+  "error": "NotFound",
+  "message": "Transcript not yet available.  Speech is still being transcribed.",
+  "code": "TRANSCRIPT_PENDING"
+}
+```
+
+---
+
+#### **GET /api/recordings/:speechId**
+
+**Description**: Get detailed information for a single recording (metadata, status, links to feedback/transcript).
+
+**Authentication**: Required (Speaker role, must own recording)
+
+**Path Parameters**:
+- `speechId` (string, required): Speech unique identifier
+
+**Request Example**:
+```http
+GET /api/recordings/sp_abc123 HTTP/1.1
+Host: api.orateiq.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6...
+```
+
+**Response (200 OK)**:
+```json
+{
+  "speechId": "sp_abc123",
+  "title": "Team Presentation Practice",
+  "description": "First full run-through for Q1 presentation",
+  "status": "feedback_ready",
+  "createdAt": "2025-01-15T14:30:00.000Z",
+  "audioMetadata": {
+    "format": "MP3",
+    "fileSize": 2456789,
+    "duration": 187. 5,
+    "sampleRate": 44100
+  },
+  "hasTranscript": true,
+  "hasAnalysis": true,
+  "hasFeedback": true,
+  "overallScore": 7. 8,
+  "links": {
+    "feedback": "/api/recordings/sp_abc123/feedback",
+    "transcript": "/api/recordings/sp_abc123/transcript",
+    "status": "/api/recordings/sp_abc123/status",
+    "delete": "/api/recordings/sp_abc123"
+  }
+}
+```
+
+---
+
+### External Service Integration
+
+**(Informational - not REST APIs, but service interfaces)**
+
+#### **Speech-to-Text Service (Azure Cognitive Services)**
+- **Purpose**: Convert audio to text transcript
+- **Trigger**: After audio upload completes (status: uploaded)
+- **Input**: Audio file (any supported format)
+- **Output**: Transcript text, confidence score, language detection
+- **SLA**: <2 minutes for 15-minute audio
+- **Failure Handling**: Auto-retry with exponential backoff (3 attempts: 1min, 2min, 4min delay)
+
+#### **Speech Analysis Service (Custom/Azure AI)**
+- **Purpose**: Analyze transcript and audio features for delivery metrics
+- **Trigger**: After transcription completes (status: transcripting)
+- **Input**: Transcript text, audio metadata (duration, sample rate)
+- **Output**: Pacing score, tone score, clarity score, filler word count, speech rate
+- **SLA**: <1 minute
+- **Failure Handling**: Auto-retry (3 attempts)
+
+#### **Feedback Generation Service (Azure OpenAI)**
+- **Purpose**: Generate actionable feedback text from analysis results
+- **Trigger**: After analysis completes (status: analyzed)
+- **Input**: Analysis results (all scores, metrics)
+- **Output**: Structured feedback (comments, strengths, improvements, recommendations)
+- **SLA**: <2 minutes
+- **Failure Handling**: Auto-retry (3 attempts), queue for manual review if all fail
+
+#### **Notification Service (SendGrid for email)**
+- **Purpose**: Send notifications to users
+- **Trigger**: When feedback becomes ready (status: feedback_ready)
+- **Output**: In-app notification + email (if enabled)
+- **Failure Handling**: Retry email once after 5 minutes, log if fails (in-app notification still delivered)
+
+---
+
+## Functional Requirements
+
+### Authentication & Authorization
+
+- **FR-001**: User MUST be authenticated (valid JWT token) before accessing any recording or feedback functionality
+- **FR-002**: System MUST verify user has "Speaker" role before allowing record/upload operations
+- **FR-003**: Unauthenticated users attempting to access `/record`, `/upload`, or feedback pages MUST be redirected to `/login` with return URL parameter
+- **FR-004**: System MUST return 401 Unauthorized for API requests without valid authentication token
+- **FR-005**: System MUST return 403 Forbidden when authenticated user attempts action without required role
+- **FR-006**: System MUST verify user owns recording before allowing access to view/delete operations
+
+### Browser Recording (US1)
+
+- **FR-007**: System MUST support browser-based audio recording using device microphone
+- **FR-008**: System MUST request microphone permission before accessing audio input
+- **FR-009**: System MUST display real-time recording status with timer in MM:SS format
+- **FR-010**: System MUST display recording indicator (animated red icon/button)
+- **FR-011**: System SHOULD display real-time waveform visualization during recording (P2 - nice-to-have)
+- **FR-012**: System MUST enforce maximum recording duration of 15 minutes (900 seconds)
+- **FR-013**: System MUST warn user 15 seconds before maximum duration is reached
+- **FR-014**: System MUST automatically stop recording when 15:00 duration reached
+- **FR-015**: System MUST provide Stop button to manually end recording before maximum duration
+
+### File Upload (US2)
+
+- **FR-016**: System MUST support drag-and-drop file upload with visual drop zone
+- **FR-017**: System MUST support click-to-browse file upload via file picker
+- **FR-018**: System MUST accept one file at a time (no batch upload in MVP)
+- **FR-019**: System MUST validate file format and accept only: MP3, WAV, M4A, OGG
+- **FR-020**: System MUST reject unsupported formats with clear error message listing supported formats
+- **FR-021**: System MUST validate file size with maximum 100MB limit
+- **FR-022**: System MUST validate audio duration with minimum 10 seconds and maximum 30 minutes (1800 seconds)
+- **FR-023**: System MUST extract and display audio metadata (format, size, duration, sample rate if available)
+- **FR-024**: System MUST highlight drop zone on drag-over (visual feedback: border color, background color, scale)
+
+### Preview & Metadata (US1, US2)
+
+- **FR-025**: System MUST display preview screen after recording stops or file is selected
+- **FR-026**: System MUST provide audio playback controls in preview screen for browser recordings (play, pause, seek, volume)
+- **FR-027**: System MUST allow user to enter/edit recording title (max 200 characters)
+- **FR-028**: System MUST pre-fill title with default: "Recording - [Date] [Time]" format
+- **FR-029**: System MUST allow user to enter optional description (max 1000 characters)
+- **FR-030**: System MUST provide "Save Recording" / "Upload Recording" button (primary action) to confirm upload
+- **FR-031**: System MUST provide "Discard" / "Cancel" button (secondary action) to abort and return to record/upload page
+- **FR-032**: System MUST validate title is not empty before allowing save/upload
+
+### Upload & Progress (US1, US2)
+
+- **FR-033**: System MUST display upload progress with:
+  - Animated progress bar (0-100%)
+  - Percentage text
+  - Uploaded size / total size (e.g., "12 MB / 28 MB")
+  - Cancel button
+- **FR-034**: System MUST allow user to cancel upload in progress
+- **FR-035**: System MUST handle network interruptions during upload with auto-retry (one attempt after 5 seconds)
+- **FR-036**: System MUST show error message if upload fails after retry attempt with "Retry Upload" button
+- **FR-037**: System MUST update upload progress smoothly (no jarring jumps in percentage)
+
+### Processing Pipeline (US1, US2)
+
+- **FR-038**: System MUST store audio file securely via Storage Service (Azure Blob Storage)
+- **FR-039**: System MUST create Speech entity with associated AudioMetadata upon successful upload
+- **FR-040**: System MUST send audio to Speech-to-Text Service to generate transcript
+- **FR-041**: System MUST send transcript and audio metadata to Speech Analysis Service
+- **FR-042**: System MUST send analysis results to Feedback Generation Service to produce AI feedback
+- **FR-043**: System MUST store transcript, analysis results, and AI feedback in database
+- **FR-044**: System MUST update Speech status at each processing stage:
+  - After upload: `uploaded`
+  - During transcription: `transcripting`
+  - During analysis: `analyzing`
+  - During feedback generation: `generating_feedback`
+  - After completion: `feedback_ready`
+- **FR-045**: System MUST handle service failures gracefully with auto-retry and error states (see FR-053 through FR-058)
+
+### Status Tracking (US3)
+
+- **FR-046**: System MUST display current processing status for each recording on dashboard
+- **FR-047**: System MUST poll for status updates every 10 seconds when user is viewing dashboard with processing recordings
+- **FR-048**: System MUST update status badge in real-time without requiring page refresh
+- **FR-049**: System MUST animate status transitions smoothly (fade/slide, not instant change)
+- **FR-050**: System MUST persist status on server (survives page refresh)
+- **FR-051**: System MUST provide manual retry button for failed processing stages
+- **FR-052**: System MUST display status with color-coded badges:
+  - Blue (with spinner): Processing states (uploaded, transcripting, analyzing)
+  - Green (with checkmark): Success state (feedback_ready)
+  - Red (with X): Error states (transcription_failed, analysis_failed)
+  - Yellow (with warning): Delayed states (feedback_delayed)
+  - Gray: Archived state
+
+### Service Failure Handling
+
+- **FR-053**: System MUST auto-retry failed Speech-to-Text requests with exponential backoff (1min, 2min, 4min delays, max 3 attempts)
+- **FR-054**: System MUST auto-retry failed Speech Analysis requests (3 attempts with 1min delay)
+- **FR-055**: System MUST auto-retry failed Feedback Generation requests (3 attempts with 1min delay)
+- **FR-056**: System MUST preserve recording and partial progress when service fails (do not delete uploaded audio)
+- **FR-057**: System MUST allow manual retry after all auto-retries exhausted
+- **FR-058**: System MUST log all service failures with correlation ID for debugging
+
+### Notifications (US4)
+
+- **FR-059**: System MUST send in-app notification when feedback becomes ready (toast notification)
+- **FR-060**: System MUST send email notification when feedback becomes ready IF user has email notifications enabled
+- **FR-061**: System MUST display notification count badge on bell icon in navbar
+- **FR-062**: System MUST provide notification dropdown showing recent notifications (max 10, most recent first)
+- **FR-063**: System MUST allow user to click notification to navigate to associated feedback page
+- **FR-064**: System MUST mark notification as read when clicked
+- **FR-065**: System MUST provide "Mark all as read" action in notification dropdown
+- **FR-066**: System MUST retry failed email delivery once after 5 minutes
+- **FR-067**: System MUST NOT block processing completion if notification delivery fails
+
+### Navigation & Confirmation
+
+- **FR-068**: System MUST show browser confirmation dialog when user attempts to navigate away during active recording
+- **FR-069**: System MUST show browser confirmation dialog when user has unsaved recording in preview screen
+- **FR-070**: System MUST show browser confirmation dialog when upload is in progress (>0% and <100%)
+- **FR-071**: System MUST redirect user to dashboard after successful upload (after 3sec toast + 2sec countdown)
+- **FR-072**: System MUST allow navigation away freely after upload completes (no confirmation needed)
+
+### Mobile Support
+
+- **FR-073**: System MUST support browser recording on modern mobile browsers (iOS Safari 14. 3+, Chrome Android 90+)
+- **FR-074**: System MUST provide responsive UI with mobile-optimized touch targets (minimum 44x44px)
+- **FR-075**: System MUST stack UI elements vertically on mobile screens (<768px width)
+- **FR-076**: System MUST maintain functionality on mobile (no desktop-only features in MVP)
+
+### View Feedback (US5)
+
+- **FR-077**: System MUST display feedback page when user clicks "View Feedback" on a "Ready" recording
+- **FR-078**: System MUST display overall score prominently (large text, circular progress indicator, centered)
+- **FR-079**: System MUST display AI feedback comments (full text, readable font, adequate spacing)
+- **FR-080**: System MUST display key strengths (bulleted list with green checkmark icons)
+- **FR-081**: System MUST display areas for improvement (bulleted list with yellow warning icons)
+- **FR-082**: System MUST display actionable recommendations (numbered list, 3-5 specific suggestions)
+- **FR-083**: System MUST truncate long feedback comments (>200 words) with "Read More" expand button
+- **FR-084**: System MUST animate feedback expansion smoothly when "Read More" clicked
+- **FR-085**: System MUST show skeleton loading state while feedback is being fetched (not blank page)
+
+### View Metrics (US6)
+
+- **FR-086**: System MUST display 4 metric cards in grid layout (2x2 on desktop, stacked on mobile):
+  - Pacing
+  - Tone
+  - Clarity
+  - Filler Words
+- **FR-087**: Each metric card MUST display:
+  - Metric name (bold, prominent)
+  - Score (large, color-coded: green >7, yellow 5-7, red <5) or count (for filler words)
+  - Visual indicator (progress bar or circular gauge)
+  - Detail text (e.g., "145 words/minute", "Positive sentiment")
+  - Brief insight (1-2 sentences, metric-specific suggestion)
+- **FR-088**: System MUST color-code filler word count:
+  - Green: <10 occurrences
+  - Yellow: 10-20 occurrences
+  - Red: >20 occurrences
+- **FR-089**: System MUST provide info icon tooltips explaining each metric
+- **FR-090**: System MUST make metric cards responsive (stack vertically on mobile)
+
+### View Transcript (US7)
+
+- **FR-091**: System MUST display full transcript with readable font and adequate spacing
+- **FR-092**: System MUST display word count and language at top of transcript
+- **FR-093**: System MUST display timestamps every ~30 seconds of speech (e.g., [0:00], [0:32])
+- **FR-094**: System MUST highlight filler words with yellow background ("um", "uh", "like", "you know", "kind of")
+- **FR-095**: System MUST indicate long pauses (>3 seconds) with gray italic text (e.g., "[pause: 4s]")
+- **FR-096**: System MUST provide search functionality to find specific words/phrases in transcript
+- **FR-097**: System MUST highlight search matches in blue and show match count
+- **FR-098**: System MUST allow navigation between search matches (prev/next buttons)
+- **FR-099**: System MUST provide "Copy Transcript" button to copy full text to clipboard
+- **FR-100**: System MUST show confirmation toast when transcript copied: "Transcript copied to clipboard"
+- **FR-101**: System MUST show scroll position indicator for long transcripts (>1000 words)
+- **FR-102**: System MUST provide smooth scrolling navigation within transcript
+
+### UI/UX Standards
+
+- **FR-103**: System MUST use TailwindCSS for all styling (utility-first CSS framework)
+- **FR-104**: System MUST implement professional color palette with:
+  - Primary action color (blue)
+  - Success states (green)
+  - Error states (red)
+  - Warning states (yellow)
+  - Neutral colors (gray/slate)
+- **FR-105**: System MUST implement smooth animations and transitions for:
+  - Status badge changes
+  - Page navigation
+  - Button interactions
+  - Modal/dropdown appearance
+  - Progress indicators
+- **FR-106**: System MUST provide loading skeletons (not just spinners) for content being fetched
+- **FR-107**: System MUST provide empty states with helpful messaging and call-to-action when user has no recordings
+- **FR-108**: System MUST ensure all interactive elements are keyboard accessible (Tab navigation, Enter/Space activation)
+- **FR-109**: System MUST provide ARIA labels for screen readers on all interactive elements
+- **FR-110**: System MUST announce status changes to screen readers (e.g., "Recording started", "Upload progress 45%")
+- **FR-111**: System MUST meet WCAG AA color contrast standards (4.5:1 minimum for text)
+- **FR-112**: System MUST provide visible focus indicators on all focusable elements
+
+### Logging & Observability
+
+- **FR-113**: System MUST log all recording upload events with structured data: userId, speechId, fileName, fileSize, format, duration, timestamp, uploadDurationMs
+- **FR-114**: System MUST log all processing stage transitions with: speechId, previousStatus, newStatus, timestamp, processingDurationMs
+- **FR-115**: System MUST log all AI service calls with: service (STT/Analysis/Feedback), speechId, requestTimestamp, responseTimestamp, durationMs, success/failure, errorCode (if failed)
+- **FR-116**: System MUST log authentication events for recording access with: userId, action (access_recording_page, initiate_upload, save_recording), timestamp, ipAddress, userAgent
+- **FR-117**: System MUST log all error events with: errorType, errorMessage, stackTrace (server-side only), speechId (if applicable), userId, timestamp, recoveryAttempted (boolean)
+- **FR-118**: System MUST log retry attempts for failed services with: service, speechId, retryCount, retryTimestamp, success/failure
+- **FR-119**: System MUST include correlation IDs (UUID v4) across all related log entries for a single recording (upload → transcription → analysis → feedback)
+- **FR-120**: System MUST log user actions in preview/upload flow with: userId, action (record_start, record_stop, play_preview, edit_title, cancel_upload, confirm_upload), timestamp
+- **FR-121**: System MUST NOT log sensitive data (audio content, full transcript text) in application logs; only reference IDs and metadata
+- **FR-122**: Logs MUST be structured in JSON format for automated parsing and alerting
+
+---
+
+## Success Criteria
+
+### User Experience
+
+- **SC-001**: 95% of users successfully complete their first recording without errors (measured via analytics)
+- **SC-002**: Users can complete browser recording workflow (record → preview → save) in under 90 seconds on average
+- **SC-003**: Users can complete file upload workflow (select → preview → upload) in under 60 seconds on average
+- **SC-004**: 90% of users understand current processing status without external help (based on user testing and support ticket analysis)
+- **SC-005**: Users report the UI as "professional" and "polished" in user testing (7+/10 average score)
+
+### Performance
+
+- **SC-006**: Audio upload completes within 30 seconds for 50MB file on standard broadband connection (10 Mbps)
+- **SC-007**: Dashboard with 10 recordings loads in ≤3 seconds on average
+- **SC-008**: Feedback page loads in ≤2 seconds on average
+- **SC-009**: Status updates appear within 15 seconds of actual status change (10sec polling interval + 5sec margin)
+- **SC-010**: Full processing pipeline (upload → transcription → analysis → feedback) completes within 5 minutes for 15-minute audio
+
+### Reliability
+
+- **SC-011**: 99% of valid audio uploads successfully reach "feedback_ready" status within 5 minutes (under normal conditions)
+- **SC-012**: System handles 100 concurrent uploads without degradation in performance
+- **SC-013**: System processes 10,000 recordings per day without manual intervention
+- **SC-014**: Transient service failures (network issues, Azure temporary unavailability) recover automatically via retry mechanism in 95% of cases
+- **SC-015**: Zero data loss - all uploaded audio files are recoverable even if processing fails
+
+### Accessibility
+
+- **SC-016**: All interactive elements accessible via keyboard navigation (Tab, Enter, Escape keys) - 100% coverage
+- **SC-017**: Screen readers can navigate complete recording workflow with clear announcements at each step
+- **SC-018**: Color contrast meets WCAG AA standards (4. 5:1 for text) - verified via automated tools
+- **SC-019**: Users can complete all core tasks using only keyboard (no mouse required)
+
+### Observability & Debugging
+
+- **SC-020**: 100% of failed uploads have corresponding error logs with actionable debugging information (error type, user context, retry attempts)
+- **SC-021**: System operators can trace a single recording's full lifecycle (upload → transcription → analysis → feedback) using correlation ID in under 2 minutes
+- **SC-022**: Performance bottlenecks (stages taking >2x expected duration) are identifiable from logs within 5 minutes of occurrence
+- **SC-023**: Audit trail logs allow reconstruction of user actions (who uploaded what, when) for compliance inquiries within 10 minutes
+
+---
+
+## Deployment Strategy
+
+### Infrastructure Components
+
+**Required Services**:
+- **Frontend Web Server**: Serves React single-page application (SPA) with static assets
+- **Backend API Server**: Handles HTTP requests, orchestrates processing pipeline, manages business logic
+- **Database**: Stores entities (Speech, User, Feedback, AudioMetadata, Transcript, SpeechAnalysis)
+- **Object Storage**: Stores audio files with secure access control
+- **External AI Services**:
+  - Speech-to-Text: Converts audio to transcript
+  - Speech Analysis: Analyzes delivery metrics
+  - Feedback Generation: Generates actionable feedback text
+- **Notification Service**: Sends email and in-app notifications
+- **Queue/Messaging** (optional but recommended): Manages asynchronous processing tasks
+
+### Containerization Requirements
+
+- **FR-123**: System MUST use containerized architecture with separate containers for:
+  - Frontend (nginx serving React build)
+  - Backend (Node.js Express server)
+  - Database (MongoDB)
+- **FR-124**: Containers MUST be defined with Dockerfiles for repeatable builds
+- **FR-125**: Local development MUST support single-command startup (`docker-compose up`)
+- **FR-126**: Production deployment MUST reuse identical container images built for staging/development
+- **FR-127**: Container images MUST be versioned and stored in container registry (e.g., Azure Container Registry)
+
+### Environment Isolation
+
+- **FR-128**: System MUST support separate configurations for development, staging, and production environments
+- **FR-129**: Secrets (API keys, database passwords, JWT secret) MUST NOT be stored in version control
+- **FR-130**: Environment variables MUST be used for all configuration (database URLs, API keys, service endpoints)
+- **FR-131**: Production secrets MUST be stored in secure vault service (e.g., Azure Key Vault)
+- **FR-132**: Each environment MUST have isolated data stores (no shared databases between dev/staging/prod)
+
+### Scaling Requirements
+
+- **FR-133**: Backend MUST support horizontal scaling (stateless design, no session affinity required)
+- **FR-134**: System MUST handle 10,000 concurrent users without degradation
+- **FR-135**: System MUST process 10,000 recordings per day (average ~7 uploads/minute, peak ~30 uploads/minute)
+- **FR-136**: Database MUST support connection pooling to handle concurrent requests efficiently
+- **FR-137**: File uploads MUST support streaming (not buffered entirely in memory) to handle 100MB files
+
+### Availability & Backup
+
+- **FR-138**: Target uptime: 99.9% (8. 76 hours downtime/year maximum)
+- **FR-139**: Automated backups MUST run daily for:
+  - Database (all entities)
+  - Audio files (object storage)
+- **FR-140**: Backup retention: 30 days for database, 90 days for audio files
+- **FR-141**: Disaster recovery: Recovery Time Objective (RTO) ≤ 4 hours
+- **FR-142**: Disaster recovery: Recovery Point Objective (RPO) ≤ 24 hours (daily backup)
+
+### CI/CD Requirements
+
+- **FR-143**: Automated testing MUST run on every pull request (unit, integration, linting)
+- **FR-144**: Failed tests MUST block deployment to any environment
+- **FR-145**: Production deployment MUST be triggered only from main branch (no direct commits to main)
+- **FR-146**: Deployment pipeline MUST include stages:
+  1. Build (compile, bundle assets)
+  2. Test (run automated tests)
+  3. Build containers (create Docker images)
+  4. Push to registry (store versioned images)
+  5. Deploy to staging (automated)
+  6. Manual approval (required for production)
+  7. Deploy to production
+- **FR-147**: Rollback capability MUST be available (revert to previous container image version)
+
+### Monitoring & Alerting
+
+- **FR-148**: System MUST collect metrics for:
+  - Request latency (p50, p95, p99)
+  - Error rates (by endpoint and service)
+  - Upload success rates
+  - Processing pipeline completion rates
+  - AI service availability
+- **FR-149**: System MUST send alerts when:
+  - Error rate > 5% for any endpoint (5 minutes)
+  - Processing pipeline completion rate < 95% (15 minutes)
+  - AI service unavailable (3 consecutive failures)
+  - Database connection failures
+  - Storage capacity > 80%
+- **FR-150**: Centralized logging MUST aggregate logs from all containers for searchability
+- **FR-151**: Log retention: 30 days for application logs, 90 days for audit logs (authentication, uploads)
+
+---
+
+## Constitution Compliance Matrix
+
+Document explicit alignment with OrateIQ Constitution (Sections I–XI).  Unchecked rows block approval.
+
+| Constitution Section | Specification Evidence | Status |
+|----------------------|------------------------|--------|
+| **I. Code Quality** | Clear module responsibilities: SpeechController, FeedbackController, SpeechService, FeedbackService.  Error handling for uploads (FR-036), AI services (FR-053-058), storage.  Structured logging with correlation IDs (FR-119). Descriptive naming in data model.  | [x] |
+| **II. Testing Standards** | Unit tests for audio validation (FR-019), file size checks (FR-021), duration validation (FR-022).  Integration tests for full pipeline (upload → transcription → analysis → feedback).  Success criteria SC-020-023 for test coverage. Target: 80% coverage for critical paths. | [x] |
+| **III. UX Consistency** | TailwindCSS styling (FR-103), mobile-first responsive (FR-074-076), WCAG accessibility (FR-108-112, SC-016-019), loading states (FR-085, FR-106), status badges (FR-052), clear error messages (FR-020, FR-036), smooth animations (FR-105), OrateIQ branding. Professional UI emphasized throughout. | [x] |
+| **IV.  RBAC & Privacy** | Authentication required (FR-001), Speaker role check (FR-002, FR-006), recordings private by default (owned by uploading user), audit trail for upload/access actions (FR-116), sensitive data excluded from logs (FR-121). Future: data deletion/export (GDPR compliance). | [x] |
+| **V. AI & Processing** | AI services accessed via abstraction interfaces (ISpeechToTextService, ISpeechAnalysisService, IFeedbackGenerationService), graceful degradation with retry (FR-053-058), status visibility (FR-046-052), clear service failure handling, adapter pattern enables provider swapping. | [x] |
+| **VI. Performance** | Upload ≤30sec target (SC-006), feedback ≤5min (SC-010), page load ≤3sec (SC-007, SC-008), handles 100 concurrent uploads (SC-012), processes 10K recordings/day (SC-013). Performance timing logs (FR-114, FR-115) for monitoring. | [x] |
+| **VII. Deployment** | Docker containerization (FR-123-127), single-command local dev (FR-125), environment isolation (FR-128-132), CI/CD pipeline (FR-143-147), monitoring & alerting (FR-148-151). Impact: backend handles uploads (multer middleware), storage service integration, uses existing container infrastructure. | [x] |
+| **VIII. Tech Constraints** | React 18 (frontend), Express (backend), MongoDB (database), Azure Cognitive Services (STT via adapter), Azure OpenAI (feedback via adapter), TailwindCSS (styling), Docker (containers).  Mature, widely-adopted technologies. File upload: multer.  Audio playback: HTML5 audio element. Browser recording: MediaRecorder API. Component library: shadcn/ui, Headless UI, or DaisyUI (TailwindCSS-based). | [x] |
+| **IX. Deferred/Non-Goals** | NOT included: Batch upload, video recording, social sharing features, real-time live coaching during recording, advanced audio editing (trim, enhance), payment/subscription features, marketplace for evaluators, mobile native apps (web-only), speaker notes/teleprompter.  Deferred to future: UC-3 (Goals), UC-4 (Progress), UC-5 (Evaluator Feedback), multi-language support beyond English. | [x] |
+| **X. Governance** | Version impact: **MINOR** (new feature - recording and feedback viewing, no breaking changes to existing APIs). Migration: Add Speech schema, AudioMetadata, Transcript, SpeechAnalysis, AIFeedback schemas to database; add recording endpoints; configure storage service; integrate AI services. No existing data affected (new feature).  Sync impact: None (no other features depend on this yet). | [x] |
+| **XI. Workflow Guidance** | Stories independently testable: US1 (browser recording), US2 (file upload), US3 (status tracking), US4 (notifications), US5 (view feedback summary), US6 (view metrics), US7 (view transcript) can each be implemented and validated separately. Tasks will be granular (1-2 hours each). MVP-first: UC-1 + UC-2 deliver complete core value (record and view feedback).  Parallel tasks marked [P] in tasks.md. | [x] |
+
+**All sections compliant - specification approved for planning phase. ** ✅
+
+---
+
+## Visual Design Principles
+
+*(High-level guidance - detailed design system in plan/implementation)*
+
+### Overall Aesthetic
+
+**Clean, Modern, Professional Interface**:
+- Ample whitespace to avoid clutter
+- Clear visual hierarchy: primary actions prominent, secondary actions subtle
+- Professional yet approachable tone - inspires confidence while being encouraging
+- Consistent design language across all pages
+
+### Color Guidance
+
+**Primary Action Color** (e.g., blue):
+- Record button, Upload button, Save Recording button
+- Primary CTAs, links, active states
+
+**Success States** (e.g., green):
+- Upload complete confirmations
+- "Ready" status badges
+- Positive feedback indicators (checkmarks, high scores)
+
+**Error States** (e.g., red):
+- Validation failures
+- Processing errors
+- Failed status badges
+
+**Warning/Caution** (e.g., yellow):
+- Delayed processing states
+- Areas for improvement in feedback
+- Filler word highlights
+
+**Neutral Colors** (e.g., gray/slate):
+- Secondary text, metadata
+- Borders, dividers
+- Disabled states
+- Background colors
+
+### Typography
+
+- **Clear hierarchy**: Distinct heading levels (h1, h2, h3), body text, captions
+- **Minimum 16px body text** for readability
+- **Readable font stack**: Sans-serif (e.g., Inter, system fonts)
+- **Font weights**: Bold for emphasis, regular for body, light for metadata
+
+### Component-Specific Styling
+
+**Record Button**:
+- Large, prominent, primary color
+- Microphone icon (recognizable)
+- Animated when recording (pulsing red)
+
+**Waveform Visualization** (if implemented):
+- Real-time amplitude bars (simple, not complex oscilloscope)
+- Subtle animation, primary color or gradient
+- Doesn't distract from timer/controls
+
+**Timer Display**:
+- Large, easy-to-read MM:SS format
+- Monospace font for digits (prevents layout shift)
+- Prominent placement near recording button
+
+**Upload Zone**:
+- Dashed border (primary color)
+- Centered upload icon and text
+- Hover state: solid border, slight background color change
+- Drag-over state: highlighted (blue border, light blue background, scale 1.02)
+
+**Progress Bar**:
+- Full-width or prominent width
+- Smooth animation (transitions, not jumps)
+- Primary color fill
+- Percentage text centered or adjacent
+- File size text below (smaller, gray)
+
+**Status Badges**:
+- Color-coded background (blue, green, red, yellow, gray)
+- Icon + text (spinner, checkmark, X, warning, archive)
+- Rounded corners (pill shape)
+- Consistent size across dashboard
+
+**Metric Cards**:
+- Card layout with shadow or border
+- Metric name (bold, top of card)
+- Large score/count (centered, color-coded)
+- Visual indicator (progress bar or circular gauge)
+- Detail text (smaller, gray)
+- Brief insight (readable paragraph)
+
+**Feedback Page Layout**:
+- Centered content (max-width ~800px for readability)
+- Overall score prominent at top (large circular progress)
+- Sections clearly delineated (strengths, improvements, recommendations)
+- Bulleted/numbered lists for scannability
+
+**Transcript Display**:
+- Monospace or clean sans-serif font
+- Adequate line height (1.6-1.8) for readability
+- Timestamps in gray, smaller font
+- Filler word highlights: yellow background, subtle
+- Pause indicators: gray italic text
+
+### Animations & Transitions
+
+**Smooth, Professional Animations** (not flashy or distracting):
+- Page transitions: fade or slide (300ms)
+- Status badge changes: fade + scale (200ms)
+- Button hover: scale 1.05 (150ms)
+- Modal appearance: fade + slide up (250ms)
+- Progress bar fill: smooth linear transition (500ms for 0-100%)
+- Toast notifications: slide in from top (300ms), auto-dismiss after 3-5sec
+
+**Micro-interactions**:
+- Button press: scale down 0.95 on click
+- Card hover: slight lift (shadow increase, translate Y -2px)
+- Input focus: border color change + subtle glow
+- Checkbox/toggle: smooth transition
+
+### Accessibility
+
+**Keyboard Navigation**:
+- Tab through all interactive elements in logical order
+- Visible focus indicators (outline, ring, or border)
+- Enter/Space to activate buttons
+- Escape to close modals/dropdowns
+
+**ARIA Labels** (for screen readers):
+- "Start recording", "Stop recording"
+- "Upload audio file", "Save recording"
+- "View feedback for [Recording Title]"
+- "Recording status: Processing" (live region for status updates)
+
+**Screen Reader Announcements**:
+- "Recording started"
+- "Recording stopped, duration 3 minutes 7 seconds"
+- "Upload progress 45 percent"
+- "Feedback ready for Team Presentation Practice"
+
+**Color Contrast**:
+- WCAG AA minimum (4.5:1 for normal text, 3:1 for large text)
+- Ensure status badges are distinguishable even without color (use icons)
+
+**Focus Indicators**:
+- Visible outline/ring on all focusable elements
+- Minimum 2px width, high contrast color
+
+### Responsive Design
+
+**Breakpoints**:
+- **Mobile**: <768px (single column, stacked elements, larger touch targets)
+- **Tablet**: 768px - 1024px (optimized layout, may remain single column for simplicity)
+- **Desktop**: >1024px (multi-column where appropriate, standard button sizes)
+
+**Mobile Optimizations**:
+- Touch targets ≥ 44x44px
+- Larger buttons (Record, Upload, Save)
+- Simplified navigation (hamburger menu if needed)
+- Vertical stacking of metric cards
+- Full-width progress bars
+- Reduced padding/margins to maximize screen space
+
+### Branding
+
+**OrateIQ Identity**:
+- Logo in navbar (left side, accessible alt text: "OrateIQ Logo")
+- Consistent "OrateIQ" name throughout interface
+- Professional color palette reinforcing credibility
+- Tagline (optional): "AI-Powered Public Speaking Coach"
+
+---
+
+## Notes for Plan Phase
+
+*(Context to carry forward - not requirements)*
+
+### Authentication Strategy
+
+- **MVP**: Email/password authentication with JWT tokens
+- **Storage**: JWT in localStorage (frontend), verified on backend via middleware
+- **Future**: OAuth 2.0 (Google, GitHub) as enhancement
+- **Detailed auth flow**: Not part of this spec (cross-cutting concern), assume separate authentication module exists
+- **Pre-condition for UC-1/UC-2**: User authenticated with Speaker role
+
+### Real-Time vs.  Polling
+
+- **Status updates**: Use polling (10sec interval) for MVP
+- **Why**: Simpler to implement, adequate for 5-minute processing time
+- **Future**: WebSocket real-time updates for instant status changes
+
+### Waveform Implementation
+
+- **Priority**: P2 (nice-to-have, not blocking)
+- **Options**: 
+  - Libraries: wavesurfer.js, peaks.js
+  - Custom: Canvas + AudioContext API
+- **Fallback**: If complex, defer without blocking UC-1 delivery
+- **Timer + indicator are sufficient** for MVP
+
+### Auto-Retry Strategy
+
+- **Exponential backoff**: 1min, 2min, 4min intervals
+- **Max retries**: 3 attempts before manual intervention required
+- **Services covered**: Speech-to-Text, Speech Analysis, Feedback Generation
+- **Preserves progress**: Recording and partial results saved even if later stage fails
+
+### Progress Snapshots
+
+- **Not created in UC-1/UC-2**: No goals exist yet
+- **Backfill strategy**: When user sets goals later (UC-3), iterate through all past feedback and create progress snapshots retroactively
+- **Design consideration**: Feedback schema includes all necessary data for future snapshot creation
+
+### Mobile Browser Recording
+
+- **Support**: Yes, modern mobile browsers (iOS Safari 14. 3+, Chrome Android 90+)
+- **Testing required**: iOS Safari has codec quirks (may prefer specific formats)
+- **Fallback**: If MediaRecorder not supported, hide Record button, show Upload only
+
+### File Upload Library
+
+- **Recommendation**: Express `multer` middleware for multipart form-data handling
+- **Configuration**: Memory storage for streaming to Azure, 100MB limit, MIME type filtering
+
+### Storage Service
+
+- **Recommendation**: Azure Blob Storage (aligns with Azure AI services ecosystem)
+- **Benefits**: Scalable, secure access control, geo-redundancy
+- **Alternative**: AWS S3, Google Cloud Storage (via adapter interface)
+- **Database**: MongoDB for metadata/entities (Speech, Transcript, etc.)
+
+### Component Library
+
+- **Recommendation**: shadcn/ui (TailwindCSS-based, copy-paste components)
+- **Alternatives**: Headless UI, DaisyUI, or custom components
+- **Why**: Accelerates "fancy" UI development, maintains Tailwind consistency
+- **Charts**: recharts or victory for metric visualizations
+
+### AI Service Adapters
+
+- **Pattern**: Interface-based adapters for each AI service
+- **Benefits**: Easy to swap providers (Azure → OpenAI → local model)
+- **Interfaces**:
+  - `ISpeechToTextService. generateTranscript(audio): transcript`
+  - `ISpeechAnalysisService.analyzeSpeech(transcript, metadata): analysis`
+  - `IFeedbackGenerationService.generateFeedback(analysis): feedback`
+
+### Correlation IDs
+
+- **Generation**: UUID v4 on upload initiation
+- **Propagation**: Pass to all downstream services (STT, Analysis, Feedback)
+- **Logging**: Include in all log entries for tracing
+- **Benefits**: Full pipeline traceability, easier debugging
+
+### Performance Logging
+
+- **Log stage durations**: uploadDurationMs, transcriptionDurationMs, analysisDurationMs, feedbackDurationMs
+- **Alert thresholds**:
+  - Upload >30s
+  - Transcription >2min
+  - Analysis >1min
+  - Feedback >2min
+- **Dashboard**: Real-time metrics in monitoring tool (Azure Application Insights, Grafana, etc.)
+
+### Audit Compliance
+
+- **Audit logs**: Authentication, upload, access events
+- **Retention**: 90 days minimum (GDPR requirement)
+- **Standard logs**: 30 days retention
+- **PII protection**: Hash user emails in logs if sensitive, never log audio content or full transcripts
+
+### Error Tracking
+
+- **Recommendation**: Sentry or similar for client-side errors
+- **Integration**: Link errors to correlation IDs for full context
+- **Server-side**: Structured logs with stack traces (not exposed to client)
+
+### Future Enhancements
+
+*Not in UC-1/UC-2 scope, but architecturally considered:*
+
+- UC-3: Set Goals (system-suggested + custom)
+- UC-4: Track Progress (visualizations, trends)
+- UC-5: Evaluator Feedback (human review)
+- Advanced audio: Trim, enhance quality, noise reduction
+- Multi-language: Support languages beyond English
+- Video recording: Camera + screen capture
+- Real-time coaching: Live feedback during recording
+- Social features: Share recordings, public profiles
+- Mobile apps: Native iOS/Android
