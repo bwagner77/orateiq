@@ -1,12 +1,21 @@
 import dotenv from 'dotenv';
-import pino from 'pino';
+import { loadEnv } from './config/env';
+import { connectMongo } from './config/db';
+import { baseLogger } from './utils/logger';
 import { createApp } from './app';
 
 dotenv.config();
-const logger = pino();
+const env = loadEnv();
 const app = createApp();
 
-const port = Number(process.env.PORT || 3000);
-app.listen(port, () => {
-  logger.info({ port }, 'Backend API listening');
-});
+connectMongo(env.MONGODB_URI)
+  .then(() => {
+    baseLogger.info({ uri: env.MONGODB_URI }, 'Connected to MongoDB');
+    app.listen(env.PORT, () => {
+      baseLogger.info({ port: env.PORT }, 'Backend API listening');
+    });
+  })
+  .catch((err) => {
+    baseLogger.error({ err }, 'Failed to connect to MongoDB');
+    process.exit(1);
+  });

@@ -1,4 +1,3 @@
-version: '3.9'
 services:
   mongodb:
     image: mongo:7
@@ -9,9 +8,9 @@ services:
       - mongo_data:/data/db
 
   backend-api:
-    build:
-      context: ./backend
-    command: npm run dev
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
     environment:
       - PORT=3000
       - MONGODB_URI=mongodb://mongodb:27017/speech_trainer
@@ -25,9 +24,9 @@ services:
       - /app/node_modules
 
   backend-worker:
-    build:
-      context: ./backend
-    command: node dist/server.js
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && node dist/server.js"
     depends_on:
       - mongodb
     volumes:
@@ -35,9 +34,9 @@ services:
       - /app/node_modules
 
   frontend:
-    build:
-      context: ./frontend
-    command: npm run dev
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host"
     environment:
       - VITE_API_BASE_URL=http://localhost:3000
     ports:
