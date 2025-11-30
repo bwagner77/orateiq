@@ -3,7 +3,8 @@ import path from 'path';
 import crypto from 'crypto';
 import { withCorrelationId } from '../utils/logger';
 
-const AUDIO_DIR = path.resolve(__dirname, '..', 'storage', 'audio');
+// Align with server static mount at /storage (backend/storage)
+const AUDIO_DIR = path.resolve(__dirname, '..', '..', 'storage', 'audio');
 
 function ensureDirs() {
   fs.mkdirSync(AUDIO_DIR, { recursive: true });
