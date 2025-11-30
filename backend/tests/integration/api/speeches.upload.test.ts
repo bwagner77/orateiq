@@ -48,7 +48,7 @@ describe('POST /api/speeches/upload', () => {
     const res = await request(app)
       .post('/api/speeches/upload')
       .set('Authorization', `Bearer ${token}`)
-      .attach('file', validFile, { filename: 'test.mp3', contentType: 'audio/mpeg' })
+      .attach('file', validFile, { filename: 'test.wav', contentType: 'audio/wav' })
       .field('title', 'My Practice Speech')
       .field('mode', 'practice');
 
@@ -78,7 +78,7 @@ describe('POST /api/speeches/upload', () => {
     const res = await request(app)
       .post('/api/speeches/upload')
       .set('Authorization', `Bearer ${token}`)
-      .attach('file', bigBuf, { filename: 'big.mp3', contentType: 'audio/mpeg' })
+      .attach('file', bigBuf, { filename: 'big.wav', contentType: 'audio/wav' })
       .field('title', 'Too big');
     expect(res.status).toBe(400);
     expect(res.body.error.message).toMatch(/exceeds 100MB/i);
@@ -93,7 +93,7 @@ describe('POST /api/speeches/upload', () => {
       .attach('file', validFile, { filename: 'bad.xyz', contentType: 'application/octet-stream' })
       .field('title', 'Bad type');
     expect(res.status).toBe(400);
-    expect(res.body.error.message).toMatch(/Unsupported audio format/i);
+    expect(res.body.error.message).toMatch(/Only WAV files are supported/i);
   });
 
   it('returns 400 when missing title', async () => {
@@ -102,7 +102,7 @@ describe('POST /api/speeches/upload', () => {
     const res = await request(app)
       .post('/api/speeches/upload')
       .set('Authorization', `Bearer ${token}`)
-      .attach('file', validFile, { filename: 'test.mp3', contentType: 'audio/mpeg' });
+      .attach('file', validFile, { filename: 'test.wav', contentType: 'audio/wav' });
     expect(res.status).toBe(400);
     expect(res.body.error.message).toMatch(/Title required/i);
   });
@@ -113,7 +113,7 @@ describe('POST /api/speeches/upload', () => {
     const res = await request(app)
       .post('/api/speeches/upload')
       .set('Authorization', `Bearer ${token}`)
-      .attach('file', validFile, { filename: 'test.mp3', contentType: 'audio/mpeg' })
+      .attach('file', validFile, { filename: 'test.wav', contentType: 'audio/wav' })
       .field('title', 'Title')
       .field('mode', 'invalid-mode');
     expect(res.status).toBe(400);
@@ -124,7 +124,7 @@ describe('POST /api/speeches/upload', () => {
     const app = makeApp();
     const res = await request(app)
       .post('/api/speeches/upload')
-      .attach('file', validFile, { filename: 'test.mp3', contentType: 'audio/mpeg' })
+      .attach('file', validFile, { filename: 'test.wav', contentType: 'audio/wav' })
       .field('title', 'Title');
     expect(res.status).toBe(401);
   });
@@ -136,7 +136,7 @@ describe('POST /api/speeches/upload', () => {
     const res = await request(app)
       .post('/api/speeches/upload')
       .set('Authorization', `Bearer ${token}`)
-      .attach('file', validFile, { filename: 'test.mp3', contentType: 'audio/mpeg' })
+      .attach('file', validFile, { filename: 'test.wav', contentType: 'audio/wav' })
       .field('title', 'Title');
     expect(res.status).toBe(500);
     expect(Speech.create).not.toHaveBeenCalled();
@@ -149,7 +149,7 @@ describe('POST /api/speeches/upload', () => {
     const res = await request(app)
       .post('/api/speeches/upload')
       .set('Authorization', `Bearer ${token}`)
-      .attach('file', validFile, { filename: 'test.mp3', contentType: 'audio/mpeg' })
+      .attach('file', validFile, { filename: 'test.wav', contentType: 'audio/wav' })
       .field('title', 'Title');
     expect(res.status).toBe(500);
     expect(Speech.create).toHaveBeenCalled();

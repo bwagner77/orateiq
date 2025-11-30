@@ -45,7 +45,7 @@ export default function UploadModal({ onClose, onSuccess }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-xl">
+      <div className="bg-white rounded-md shadow-xl w-full max-w-xl">
         <div className="px-6 py-4 border-b flex items-center justify-between">
           <h2 className="text-lg font-semibold">Upload Recording</h2>
           <button className="text-gray-500 hover:text-gray-700" onClick={close}>✕</button>
@@ -55,22 +55,23 @@ export default function UploadModal({ onClose, onSuccess }: Props) {
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={onDrop}
-            className="border-2 border-dashed rounded-lg p-6 text-center text-gray-600 hover:bg-gray-50"
+            className="border-2 border-dashed rounded-md p-6 text-center text-gray-600 hover:bg-gray-50"
           >
             <p className="mb-2">Drag and drop your audio file here</p>
             <p className="text-sm text-gray-500">or</p>
-            <label className="inline-block mt-2 px-4 py-2 bg-blue-600 text-white rounded-lg cursor-pointer">
+            <label className="inline-block mt-2 px-4 py-2 bg-blue-600 text-white rounded-md cursor-pointer">
               Choose File
-              <input type="file" accept="audio/*" className="hidden" onChange={onFileChange} />
+              <input type="file" accept=".wav,audio/wav,audio/x-wav" className="hidden" onChange={onFileChange} />
             </label>
             {file && <p className="mt-3 text-sm text-gray-700">Selected: {file.name}</p>}
+            <p className="mt-2 text-xs text-gray-500">Only WAV files are supported.</p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Title <span className="text-red-600" aria-hidden="true">*</span></label>
             <input
               type="text"
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full border rounded-md px-3 py-2"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="E.g., Team presentation practice"
@@ -81,9 +82,9 @@ export default function UploadModal({ onClose, onSuccess }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mode</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Mode <span className="text-gray-500">(optional)</span></label>
               <select
-                className="w-full border rounded-lg px-3 py-2"
+                className="w-full border rounded-md px-3 py-2"
                 value={mode}
                 onChange={(e) => setMode(e.target.value as any)}
               >
@@ -96,7 +97,7 @@ export default function UploadModal({ onClose, onSuccess }: Props) {
               <label className="block text-sm font-medium text-gray-700 mb-1">Description (optional)</label>
               <input
                 type="text"
-                className="w-full border rounded-lg px-3 py-2"
+                className="w-full border rounded-md px-3 py-2"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={1000}
@@ -119,13 +120,13 @@ export default function UploadModal({ onClose, onSuccess }: Props) {
           {error && <div className="text-sm text-red-600">{error}</div>}
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" className="px-4 py-2 bg-gray-200 rounded-lg" onClick={close}>
+            <button type="button" className="px-4 py-2 bg-gray-200 rounded-md" onClick={close}>
               Cancel
             </button>
             <button
               type="submit"
               disabled={!file || !title || uploading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg disabled:opacity-50"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md disabled:opacity-50"
             >
               {uploading ? 'Uploading...' : 'Upload'}
             </button>

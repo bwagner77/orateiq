@@ -5,6 +5,7 @@ import NewSpeech from './pages/NewSpeech';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ProtectedRoute from './components/ProtectedRoute';
+import AuthenticatedLayout from './components/AuthenticatedLayout';
 
 // TODO: Replace with AuthContext in Phase 8
 export default function App() {
@@ -12,9 +13,14 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/speeches/new" element={<ProtectedRoute><NewSpeech /></ProtectedRoute>} />
-      <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/speeches/:id" element={<ProtectedRoute><SpeechDetail /></ProtectedRoute>} />
+
+      {/* All authenticated routes share the NavBar via layout */}
+      <Route element={<ProtectedRoute><AuthenticatedLayout /></ProtectedRoute>}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/speeches/new" element={<NewSpeech />} />
+        <Route path="/speeches/:id" element={<SpeechDetail />} />
+      </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

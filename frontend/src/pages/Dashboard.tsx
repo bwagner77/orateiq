@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import UploadModal from '../components/UploadModal';
+import RecordingModal from '../components/RecordingModal';
 import { listSpeeches, Speech, restoreSpeech, deleteSpeech } from '../api/speeches';
 import EmptyState from '../components/EmptyState';
 import Loading from '../components/Loading';
@@ -8,6 +9,7 @@ import ErrorMessage from '../components/ErrorMessage';
 
 export default function Dashboard() {
   const [isUploadOpen, setUploadOpen] = useState(false);
+  const [isRecordOpen, setRecordOpen] = useState(false);
   const navigate = useNavigate();
   const token = useMemo(() => localStorage.getItem('authToken') || '', []);
   const [items, setItems] = useState<Speech[]>([]);
@@ -17,6 +19,7 @@ export default function Dashboard() {
   const [limit] = useState(10);
   const [showDeleted, setShowDeleted] = useState(false);
   const [totalPages, setTotalPages] = useState(1);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -36,22 +39,51 @@ export default function Dashboard() {
   }, [page, limit, token, showDeleted]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-900">OrateIQ — My Speeches</h1>
-          <div className="flex gap-3">
+    <div className="min-h-screen bg-gray-300">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full sm:w-auto">
             <button
-              className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium shadow-sm w-full sm:w-auto"
+              onClick={() => setRecordOpen(true)}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3a3 3 0 00-3 3v6a3 3 0 106 0V6a3 3 0 00-3-3z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7 13v1a5 5 0 0010 0v-1" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v3" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8" />
+              </svg>
+              Record Speech
+            </button>
+            <button
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-md hover:bg-slate-700 transition-colors font-medium shadow-sm w-full sm:w-auto"
               onClick={() => setUploadOpen(true)}
             >
-              Upload File
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v14" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7 7 7" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 21h14" />
+              </svg>
+              Upload Speech
             </button>
           </div>
+          {!loading && !error && (
+            <label className="flex items-center text-sm text-gray-700 gap-2 whitespace-nowrap">
+              <input
+                type="checkbox"
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                checked={showDeleted}
+                onChange={(e) => { setPage(1); setShowDeleted(e.target.checked); }}
+              />
+              Show Deleted
+            </label>
+          )}
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+        {/* Show Deleted toggle should be visible whenever user potentially has speeches (active or deleted). */}
+        {/* Show Deleted handled in actions bar above */}
         {loading && <Loading label="Loading your speeches…" />}
         {error && <ErrorMessage message={error} />}
         {!loading && !error && items.length === 0 && (
@@ -65,59 +97,116 @@ export default function Dashboard() {
 
         {!loading && !error && items.length > 0 && (
           <div className="space-y-3">
-            <div className="flex items-center justify-end mb-2">
-              <label className="flex items-center text-sm text-gray-700 gap-2">
-                <input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> Show Deleted
-              </label>
-            </div>
-            <ul className="divide-y bg-white rounded-lg shadow-sm">
-              {items.map((sp) => (
-                <li
-                  key={sp.id}
-                  className="p-4 hover:bg-gray-50 flex items-center justify-between"
-                >
-                  <div>
-                    <div className="font-medium text-gray-900">{sp.title}</div>
-                    <div className="text-sm text-gray-500">{new Date(sp.createdAt).toLocaleString()}</div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-sm text-gray-700 capitalize cursor-pointer" onClick={() => navigate(`/speeches/${sp.id}`)}>{sp.status.replaceAll('_', ' ')}</div>
-                    {!sp['isDeleted'] && (
-                      <button
-                        className="text-xs px-2 py-1 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100"
-                        onClick={async () => {
-                          if (!window.confirm('Delete this speech?')) return;
-                          try { await deleteSpeech(token, sp.id); setItems((prev) => prev.filter((x) => x.id !== sp.id)); } catch (e: any) { alert(e?.message || 'Delete failed'); }
-                        }}
-                      >Delete</button>
-                    )}
-                    {sp['isDeleted'] && (
-                      <button
-                        className="text-xs px-2 py-1 rounded bg-green-50 text-green-700 border border-green-200 hover:bg-green-100"
-                        onClick={async () => {
-                          try { await restoreSpeech(token, sp.id); setItems((prev) => prev.map((x) => x.id === sp.id ? { ...x, isDeleted: false } as any : x)); } catch (e: any) { alert(e?.message || 'Restore failed'); }
-                        }}
-                      >Restore</button>
-                    )}
-                  </div>
-                </li>
-              ))}
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((sp) => {
+                const onCardKey = (e: KeyboardEvent<HTMLLIElement>) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/speeches/${sp.id}`);
+                  }
+                };
+                return (
+                  <li
+                    key={sp.id}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Open speech ${sp.title}`}
+                    onKeyDown={onCardKey}
+                    onClick={() => navigate(`/speeches/${sp.id}`)}
+                    className="p-5 rounded-md bg-white shadow hover:shadow-lg hover:ring-2 hover:ring-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer transition"
+                  >
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-start justify-between w-full">
+                        <div className="flex-1">
+                          <div className="text-xl font-semibold text-gray-900 mb-1 line-clamp-1">{sp.title}</div>
+                          <div className="flex flex-wrap gap-3 text-xs text-gray-500 mb-2">
+                            <span>{new Date(sp.createdAt).toLocaleDateString()}</span>
+                            {sp['audioMetadata']?.duration && <span>{Math.round((sp['audioMetadata'] as any).duration / 60)}m</span>}
+                            {sp['mode'] && <span className="capitalize">{sp['mode']}</span>}
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <span className="inline-block px-2 py-1 rounded-full text-xs font-medium capitalize bg-gray-100 text-gray-700 border border-gray-200">{sp.status.replaceAll('_', ' ')}</span>
+                        </div>
+                      </div>
+                      {sp['description'] && <p className="text-sm text-gray-600 line-clamp-3">{sp['description']}</p>}
+                      <div className="flex items-center justify-end gap-3 w-full">
+                        {!sp['isDeleted'] && (
+                          <button
+                            className="text-xs px-3 py-1.5 rounded border-2 border-blue-600 text-blue-600 bg-white hover:bg-blue-50 font-medium transition"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (!window.confirm('Delete this speech?')) return;
+                              try {
+                                await deleteSpeech(token, sp.id);
+                                setItems((prev) => prev.filter((x) => x.id !== sp.id));
+                              } catch (err: any) {
+                                alert(err?.message || 'Delete failed');
+                              }
+                            }}
+                          >Delete</button>
+                        )}
+                        {sp['isDeleted'] && (
+                          <button
+                            className="text-xs px-3 py-1.5 rounded border-2 border-blue-600 text-blue-600 bg-white hover:bg-blue-50 font-medium transition"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                await restoreSpeech(token, sp.id);
+                                setItems((prev) => prev.map((x) => x.id === sp.id ? { ...x, isDeleted: false } as any : x));
+                              } catch (err: any) {
+                                alert(err?.message || 'Restore failed');
+                              }
+                            }}
+                          >Restore</button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             <div className="flex items-center justify-between">
               <button
-                className="px-3 py-1 rounded border disabled:opacity-50"
+                className="w-10 h-10 rounded-full bg-slate-600 text-white hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
+                aria-label="Previous page"
               >
-                Previous
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
               </button>
               <div className="text-sm text-gray-600">Page {page} of {totalPages}</div>
               <button
-                className="px-3 py-1 rounded border disabled:opacity-50"
+                className="w-10 h-10 rounded-full bg-slate-600 text-white hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                aria-label="Next page"
               >
-                Next
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
               </button>
             </div>
           </div>
@@ -129,6 +218,16 @@ export default function Dashboard() {
           onClose={() => setUploadOpen(false)}
           onSuccess={(id) => {
             setUploadOpen(false);
+            navigate(`/speeches/${id}`);
+          }}
+        />
+      )}
+      {isRecordOpen && (
+        <RecordingModal
+          open={isRecordOpen}
+          onClose={() => setRecordOpen(false)}
+          onSuccess={(id) => {
+            setRecordOpen(false);
             navigate(`/speeches/${id}`);
           }}
         />

@@ -26,8 +26,6 @@ function formatSeconds(total: number | undefined | null) {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-// Status badge rendering handled by StatusBadge component
-
 export default function RecordingCard({ speech, onDelete }: RecordingCardProps) {
   const created = useMemo(() => {
     try {
@@ -41,40 +39,64 @@ export default function RecordingCard({ speech, onDelete }: RecordingCardProps) 
   const speechRate = speech.speechAnalysis?.speechRate ?? undefined;
   const fillerCount = speech.speechAnalysis?.fillerWordCount ?? undefined;
 
+  const getBorderColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'ready':
+      case 'complete':
+        return 'border-l-blue-500';
+      case 'processing':
+      case 'transcribing':
+      case 'analyzing':
+        return 'border-l-yellow-500';
+      case 'uploaded':
+      case 'pending':
+        return 'border-l-gray-400';
+      case 'failed':
+      case 'error':
+        return 'border-l-red-500';
+      default:
+        return 'border-l-gray-300';
+    }
+  };
+
   return (
-    <div className="border rounded-md p-4 flex items-start justify-between gap-4">
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <Link to={`/speeches/${speech.id}`} className="font-medium text-blue-600 hover:underline truncate">
-            {speech.title}
+    <div className={`border rounded-md p-4 bg-white shadow-sm border-l-4 ${getBorderColor(speech.status)}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <Link to={`/speeches/${speech.id}`} className="font-medium text-blue-600 hover:underline truncate">
+              {speech.title}
+            </Link>
+            <StatusBadge status={speech.status} />
+          </div>
+          <div className="text-sm text-gray-600">
+            <span>Created: {created}</span>
+            <span className="mx-2">•</span>
+            <span>Duration: {formatSeconds(duration)}</span>
+          </div>
+          <div className="text-sm text-gray-700 mt-2 flex flex-wrap gap-4">
+            <div>
+              <span className="text-gray-500">Speech rate:</span>{' '}
+              <span>{speechRate !== undefined ? `${speechRate} wpm` : '—'}</span>
+            </div>
+            <div>
+              <span className="text-gray-500">Filler words:</span>{' '}
+              <span>{fillerCount !== undefined ? fillerCount : '—'}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex-shrink-0 flex items-center gap-2">
+          <Link to={`/speeches/${speech.id}`} className="px-3 py-1.5 border rounded hover:bg-gray-50">
+            View
           </Link>
-          <StatusBadge status={speech.status} />
+          <button
+            type="button"
+            className="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700"
+            onClick={() => onDelete(speech.id)}
+          >
+            Delete
+          </button>
         </div>
-        <div className="text-sm text-gray-600">
-          <span>Created: {created}</span>
-          <span className="mx-2">•</span>
-          <span>Duration: {formatSeconds(duration)}</span>
-        </div>
-        <div className="text-sm text-gray-700 mt-2 flex flex-wrap gap-4">
-          <div>
-            <span className="text-gray-500">Speech rate:</span>{' '}
-            <span>{speechRate !== undefined ? `${speechRate} wpm` : '—'}</span>
-          </div>
-          <div>
-            <span className="text-gray-500">Filler words:</span>{' '}
-            <span>{fillerCount !== undefined ? fillerCount : '—'}</span>
-          </div>
-        </div>
-      </div>
-      <div className="flex-shrink-0 flex items-center gap-2">
-        <Link to={`/speeches/${speech.id}`} className="px-3 py-1.5 border rounded hover:bg-gray-50">View</Link>
-        <button
-          type="button"
-          className="px-3 py-1.5 bg-red-600 text-white rounded hover:bg-red-700"
-          onClick={() => onDelete(speech.id)}
-        >
-          Delete
-        </button>
       </div>
     </div>
   );

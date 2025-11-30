@@ -1,22 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
 import AudioPlayer from '../components/AudioPlayer';
 import TranscriptView from '../components/TranscriptView';
 import FeedbackPanel from '../components/FeedbackPanel';
 import { getSpeech, getSpeechStatus, Speech, StatusResponse, updateSpeech, deleteSpeech } from '../api/speeches';
+import Modal from '../components/Modal';
 import { getFeedback } from '../api/feedback';
 import { usePolling } from '../hooks/usePolling';
 
 // TODO: Replace with AuthContext in Phase 8
 export default function SpeechDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const token = useMemo(() => localStorage.getItem('authToken') || '', []);
   const [speech, setSpeech] = useState<Speech | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -40,7 +43,7 @@ export default function SpeechDetail() {
       if (!id) throw new Error('Missing id');
       return getSpeechStatus(token, id);
     },
-    interval: 3000,
+    interval: 5000,
     enabled: !!id,
     stopCondition: (d) => d.status === 'feedback_ready' || d.status === 'failed',
   });
@@ -83,57 +86,60 @@ export default function SpeechDetail() {
   const feedbackLoading = speech.status !== 'feedback_ready';
 
   return (
+    <div className="min-h-screen bg-gray-300">
     <div className="max-w-5xl mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      {/* Responsive button group */}
+      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard')}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-slate-600 text-white hover:bg-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-300 transition shadow-sm w-full sm:w-auto"
+          aria-label="Back to Dashboard"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>Back to Dashboard</span>
+        </button>
+        <button
+          className="px-4 py-2 rounded-md bg-slate-600 text-white hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium w-full sm:w-auto"
+          disabled={saving}
+          onClick={async () => {
+            const newTitle = window.prompt('Edit title', speech.title);
+            if (newTitle === null) return;
+            const newDescription = window.prompt('Edit description (optional)', speech.description || '') || '';
+            try {
+              setSaving(true);
+              const updated = await updateSpeech(token, speech.id, { title: newTitle, description: newDescription || null });
+              setSpeech(updated);
+            } catch (e: any) {
+              alert(e?.message || 'Failed to update');
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          {saving ? 'Saving…' : 'Edit'}
+        </button>
+        <button
+          className="px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium w-full sm:w-auto"
+          disabled={deleting}
+          onClick={() => setShowDeleteModal(true)}
+        >
+          Delete
+        </button>
+      </div>
+      {/* Title and status */}
+      <div className="flex items-start justify-between">
+        <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold text-gray-900">{speech.title}</h1>
-          <div className="mt-2"><StatusBadge status={speech.status} /></div>
-        </div>
-        <div className="flex gap-2">
-          <button
-            className="px-3 py-1 border rounded disabled:opacity-50"
-            disabled={saving}
-            onClick={async () => {
-              const newTitle = window.prompt('Edit title', speech.title);
-              if (newTitle === null) return;
-              const newDescription = window.prompt('Edit description (optional)', speech.description || '') || '';
-              try {
-                setSaving(true);
-                const updated = await updateSpeech(token, speech.id, { title: newTitle, description: newDescription || null });
-                setSpeech(updated);
-              } catch (e: any) {
-                alert(e?.message || 'Failed to update');
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            {saving ? 'Saving…' : 'Edit'}
-          </button>
-          <button
-            className="px-3 py-1 border rounded text-red-600 border-red-600 disabled:opacity-50"
-            disabled={deleting}
-            onClick={async () => {
-              if (!window.confirm('Delete this speech? This may be permanent if past retention.')) return;
-              try {
-                setDeleting(true);
-                await deleteSpeech(token, speech.id);
-                window.history.back();
-              } catch (e: any) {
-                alert(e?.message || 'Failed to delete');
-              } finally {
-                setDeleting(false);
-              }
-            }}
-          >
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
+          <div className="mt-1"><StatusBadge status={speech.status} /></div>
         </div>
       </div>
 
       <AudioPlayer speechId={speech.id} />
 
-      {speech.transcript && <TranscriptView transcript={speech.transcript as any} />}
+      {/* Removed duplicate TranscriptView to avoid double transcription section; keeping only bottom detailed block */}
 
       {/* Feedback display with loading and mode-driven layout */}
       <FeedbackPanel
@@ -145,6 +151,57 @@ export default function SpeechDetail() {
       {statusData?.error && (
         <div className="text-sm text-red-600">Processing error: {statusData.error}</div>
       )}
+
+      {/* Transcription Section */}
+      {speech.transcript && (
+        <div className="bg-white rounded-md shadow p-6">
+          <h2 className="text-xl font-semibold mb-4 text-gray-900">Transcription</h2>
+          <div className="prose max-w-none">
+            <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
+              {typeof speech.transcript === 'string' ? (speech.transcript as any) : (speech.transcript as any)?.text || ''}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <Modal
+        open={showDeleteModal}
+        onClose={() => !deleting && setShowDeleteModal(false)}
+        title="Delete Speech?"
+        footer={
+          <>
+            <button
+              type="button"
+              className="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+              onClick={() => setShowDeleteModal(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+              disabled={deleting}
+              onClick={async () => {
+                try {
+                  setDeleting(true);
+                  await deleteSpeech(token, speech.id);
+                  navigate('/dashboard');
+                } catch (e: any) {
+                  alert(e?.message || 'Failed to delete');
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </button>
+          </>
+        }
+      >
+        <p>Are you sure you want to delete <strong>{speech.title}</strong>? This action cannot be undone.</p>
+      </Modal>
+    </div>
     </div>
   );
 }

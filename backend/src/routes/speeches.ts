@@ -12,7 +12,9 @@ import { validate, isRequiredString, isOptionalString } from '../middleware/vali
 const upload = multer({ storage: multer.memoryStorage() });
 const router = Router();
 
-const MIME_WHITELIST = new Set(['audio/mpeg', 'audio/wav', 'audio/webm', 'audio/x-m4a', 'audio/m4a']);
+// Restrict uploads to WAV only for consistency with STT pipeline expectations.
+// Accept common wav mimetypes.
+const MIME_WHITELIST = new Set(['audio/wav', 'audio/x-wav', 'audio/wave']);
 const MAX_BYTES = 104857600; // 100MB
 
 router.post(
@@ -35,7 +37,7 @@ router.post(
       return res.status(400).json({ error: { message: 'Audio file required' }, correlationId: cid });
     }
     if (!MIME_WHITELIST.has(file.mimetype)) {
-      return res.status(400).json({ error: { message: 'Unsupported audio format' }, correlationId: cid });
+      return res.status(400).json({ error: { message: 'Only WAV files are supported. Please convert your audio to WAV and try again.' }, correlationId: cid });
     }
     if (file.size > MAX_BYTES) {
       return res.status(400).json({ error: { message: 'File size exceeds 100MB limit' }, correlationId: cid });
@@ -55,7 +57,7 @@ router.post(
     const speechId = `sp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const audioMetadata = {
       filePath: uploadResult.blobName,
-      format: file.mimetype.toUpperCase().includes('MPEG') ? 'MP3' : file.mimetype.toUpperCase().includes('WAV') ? 'WAV' : file.mimetype.toUpperCase().includes('WEBM') ? 'WEBM' : 'M4A',
+      format: 'WAV',
       fileSize: file.size,
       duration: 10, // Placeholder for now; duration extraction can be added later
       sampleRate: null,

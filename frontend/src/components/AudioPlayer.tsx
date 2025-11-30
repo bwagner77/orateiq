@@ -71,11 +71,32 @@ export default function AudioPlayer({ speechId }: Props) {
   if (!audioUrl) return null;
 
   return (
-    <div className="bg-white rounded-lg p-4 shadow-sm flex items-center gap-4 mb-6">
-      <button className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center" onClick={toggle}>
-        {playing ? '❚❚' : '▶'}
+    <div className="bg-white rounded-md p-4 shadow-sm flex items-center gap-4 mb-6">
+      <button
+        onClick={toggle}
+        aria-label={playing ? 'Pause' : 'Play'}
+        className="w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-300 transition"
+      >
+        {playing ? (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="5" width="4" height="14" fill="white" rx="1" />
+            <rect x="14" y="5" width="4" height="14" fill="white" rx="1" />
+          </svg>
+        ) : (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 5v14l11-7L8 5z" fill="white" />
+          </svg>
+        )}
       </button>
-      <input type="range" className="flex-1" min={0} max={isFinite(duration) && duration > 0 ? duration : 0} value={currentTime} onChange={onSeek} />
+      <input
+        type="range"
+        className="flex-1"
+        min={0}
+        max={isFinite(duration) && duration > 0 ? duration : 0}
+        value={currentTime}
+        onChange={onSeek}
+        aria-label="Seek audio"
+      />
       <span className="text-sm text-gray-600">
         {formatDuration(Math.round(currentTime))} / {formatDuration(Math.round(duration || 0))}
       </span>

@@ -18,6 +18,16 @@ export function useAudioUpload(token: string) {
 
   const upload = useCallback(
     async (file: File, metadata: { title: string; description?: string; mode?: 'practice' | 'evaluation' }) => {
+      // Client-side WAV validation prior to initiating upload
+      const mime = file.type;
+      const nameLower = file.name.toLowerCase();
+      const isWav = mime === 'audio/wav' || mime === 'audio/x-wav' || mime === 'audio/wave' || nameLower.endsWith('.wav');
+      if (!isWav) {
+        const message = 'Only WAV files are supported. Please convert your audio to WAV and try again.';
+        setError(message);
+        setState('error');
+        throw new Error(message);
+      }
       setState('uploading');
       setProgress(0);
       setError(null);

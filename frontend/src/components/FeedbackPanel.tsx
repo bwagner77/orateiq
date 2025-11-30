@@ -18,7 +18,7 @@ type Props = { feedback?: AIFeedback | null; mode?: 'practice' | 'evaluation'; l
 
 function ScoreCard({ label, score }: { label: string; score: number }) {
   return (
-    <div className="bg-white rounded-lg p-4 shadow-sm text-center">
+    <div className="bg-white rounded-md p-4 shadow-sm text-center">
       <div className="text-2xl font-bold text-blue-600">{score.toFixed(1)}</div>
       <div className="text-gray-600 mt-1">{label}</div>
     </div>
@@ -48,7 +48,7 @@ export default function FeedbackPanel({ feedback, mode = 'practice', loading }: 
 
   if (feedback.error) {
     return (
-      <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-4">
+      <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-md p-4">
         <div className="font-medium mb-1">AI feedback is temporarily unavailable.</div>
         <div className="text-sm">Your speech analysis is still available above.</div>
       </div>
@@ -68,7 +68,7 @@ export default function FeedbackPanel({ feedback, mode = 'practice', loading }: 
 
   return (
     <div className="space-y-8">
-      <div className="bg-white rounded-lg p-6 shadow-sm">
+      <div className="bg-white rounded-md p-6 shadow-sm">
         <div className="flex items-center justify-center">
           <div className="text-center">
             <div className={`text-6xl font-bold ${headerColor}`}>{overall.toFixed(1)}</div>
@@ -94,12 +94,12 @@ export default function FeedbackPanel({ feedback, mode = 'practice', loading }: 
         <ScoreCard label="Complexity" score={complexity} />
       </div>
 
-      <div className="bg-white rounded-lg p-6 shadow-sm">
+      <div className="bg-white rounded-md p-6 shadow-sm">
         <h2 className={`text-xl font-semibold mb-4 ${mode === 'evaluation' ? 'text-gray-900' : 'text-gray-800'}`}>Comments</h2>
         <p className="text-gray-700 whitespace-pre-wrap">{feedback.comments}</p>
       </div>
 
-      <div className="bg-white rounded-lg p-6 shadow-sm">
+      <div className="bg-white rounded-md p-6 shadow-sm">
         <h2 className="text-xl font-semibold mb-4 text-green-700">Strengths</h2>
         <ul className="space-y-2">
           {(feedback.strengths || []).map((s, i) => (
@@ -111,7 +111,7 @@ export default function FeedbackPanel({ feedback, mode = 'practice', loading }: 
         </ul>
       </div>
 
-      <div className="bg-white rounded-lg p-6 shadow-sm">
+      <div className="bg-white rounded-md p-6 shadow-sm">
         <h2 className={`text-xl font-semibold mb-4 ${improvHeader}`}>Areas for Improvement</h2>
         <ul className="space-y-2">
           {(feedback.improvements || []).map((i, idx) => (
@@ -123,7 +123,7 @@ export default function FeedbackPanel({ feedback, mode = 'practice', loading }: 
         </ul>
       </div>
 
-      <div className="bg-white rounded-lg p-6 shadow-sm">
+      <div className="bg-white rounded-md p-6 shadow-sm">
         <h2 className={`text-xl font-semibold mb-4 ${tipsHeader}`}>Recommendations</h2>
         <ul className="space-y-2">
           {(feedback.recommendations || []).map((r, i) => (

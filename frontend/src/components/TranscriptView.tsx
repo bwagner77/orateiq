@@ -4,7 +4,7 @@ type Props = {
 
 export default function TranscriptView({ transcript }: Props) {
   return (
-    <div className="bg-white rounded-lg p-6 shadow-sm">
+    <div className="bg-white rounded-md p-6 shadow-sm">
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold">Transcript</h2>
         <div className="text-sm text-gray-600">

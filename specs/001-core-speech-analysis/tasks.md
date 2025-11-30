@@ -1092,7 +1092,25 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: present in file
   - File: backend/.env.example
 
-- [X] T180 Update list endpoint tests for transcript exclusion in `backend/tests/integration/api/speeches.test.ts`
+ - [X] T180 Update list endpoint tests for transcript exclusion in `backend/tests/integration/api/speeches.test.ts`
+  ---
+
+  ## Phase 9b: Format Restriction (T181–T182)
+
+  Goal: Enforce single audio format (WAV) across backend and frontend to reduce pipeline variability.
+  Independent Test Criteria: Upload accepts WAV; rejects non-WAV with clear error; frontend validation prevents non-WAV selection.
+
+  - [X] T181 Backend WAV-only enforcement in `backend/src/routes/speeches.ts`
+    - Logic: MIME whitelist narrowed to WAV; error message instructs conversion
+    - Tests: Integration upload tests updated to WAV, invalid type returns new message
+    - Done when: Tests pass with WAV and reject others
+    - File: backend/src/routes/speeches.ts
+
+  - [X] T182 Frontend WAV validation in `frontend/src/components/UploadModal.tsx`, `frontend/src/hooks/useAudioUpload.ts`
+    - Logic: accept attribute restricted; hook rejects non-WAV prior to API call
+    - Tests: Hook test updated; added rejection test for non-WAV
+    - Done when: Tests pass and UI shows guidance
+    - File: frontend/src/components/UploadModal.tsx, frontend/src/hooks/useAudioUpload.ts
   - Input/Return: test cases; Return: green tests
   - Logic: ensure list excludes `transcript.text`
   - Reference: Appendix C — GET list

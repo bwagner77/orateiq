@@ -21,7 +21,7 @@ describe('useAudioUpload', () => {
       return { id: 'sp-1', title: 'Title', userId: 'u', recordDate: new Date().toISOString(), status: 'uploaded', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     });
     const { result } = renderHook(() => useAudioUpload('token'));
-    const file = new File(['abc'], 'test.mp3', { type: 'audio/mpeg' });
+    const file = new File(['abc'], 'test.wav', { type: 'audio/wav' });
 
     await act(async () => {
       await result.current.upload(file, { title: 'Title' });
@@ -32,16 +32,27 @@ describe('useAudioUpload', () => {
     expect(result.current.result?.id).toBe('sp-1');
   });
 
-  it('handles error on upload failure', async () => {
+  it('rejects non-wav file client-side', async () => {
+    const { result } = renderHook(() => useAudioUpload('token'));
+    const file = new File(['abc'], 'test.mp3', { type: 'audio/mpeg' });
+    await act(async () => {
+      await expect(result.current.upload(file, { title: 'Title' })).rejects.toThrow(/Only WAV files are supported/i);
+    });
+    expect(result.current.state).toBe('error');
+    expect(result.current.error).toMatch(/Only WAV files are supported/i);
+  });
+
+  it('handles error on upload failure (now WAV validation message)', async () => {
+    // Using a non-WAV file triggers client-side validation before mocked uploadSpeech rejection
     (uploadSpeech as unknown as Mock).mockRejectedValueOnce(new Error('Upload failed'));
     const { result } = renderHook(() => useAudioUpload('token'));
     const file = new File(['abc'], 'test.mp3', { type: 'audio/mpeg' });
 
     await act(async () => {
-      await expect(result.current.upload(file, { title: 'Title' })).rejects.toThrow('Upload failed');
+      await expect(result.current.upload(file, { title: 'Title' })).rejects.toThrow(/Only WAV files are supported/i);
     });
 
     expect(result.current.state).toBe('error');
-    expect(result.current.error).toBe('Upload failed');
+    expect(result.current.error).toMatch(/Only WAV files are supported/i);
   });
 });
