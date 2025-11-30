@@ -850,3 +850,210 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Tests: lint passes
   - Done when: Clean and consistent
   - File: backend/, frontend/
+
+---
+
+## Phase 9: Quality Gates & Critical Fixes (T156–T180)
+
+Goal: Apply CI gates, health/readiness endpoints, normalize audio-url response, centralize constants, notification service, performance instrumentation, a11y tests, and recording flow.
+Independent Test Criteria: CI fails on lint/format/coverage violations; health/ready endpoints respond correctly; audio-url fields consistent; constants used across code; notifications stubbed; timing logs present; a11y tests pass; recording modal works.
+
+- [ ] T156 [P] CI workflow with format/lint/coverage gates in `.github/workflows/tests.yml`
+  - Input/Return: n/a; Return: CI pipeline enforcing gates
+  - Logic: add jobs for backend/frontend; run `format:check`, `lint`, `test:coverage`
+  - Reference: Constitution I/II; Analysis C1, C2
+  - Tests: CI fails on violations
+  - Done when: Pipeline runs on PR/push
+  - File: .github/workflows/tests.yml
+
+- [ ] T157 [P] Backend package scripts for gates in `backend/package.json`
+  - Input/Return: n/a; Return: scripts `format:check`, `format:fix`, `lint`, `test:coverage`
+  - Logic: add Prettier/ESLint and Jest coverage
+  - Reference: Constitution I/II
+  - Tests: scripts run locally
+  - Done when: CI uses scripts
+  - File: backend/package.json
+
+- [ ] T158 [P] Frontend package scripts for gates in `frontend/package.json`
+  - Input/Return: n/a; Return: scripts `format:check`, `format:fix`, `lint`, `test:coverage`
+  - Logic: add Prettier/ESLint and Vitest coverage
+  - Reference: Constitution I/II
+  - Tests: scripts run locally
+  - Done when: CI uses scripts
+  - File: frontend/package.json
+
+- [ ] T159 Backend Jest coverage thresholds in `backend/jest.config.js`
+  - Input/Return: n/a; Return: enforced ≥80% coverage
+  - Logic: add `coverageThreshold` for critical paths
+  - Reference: Constitution II
+  - Tests: below threshold fails
+  - Done when: CI fails under 80%
+  - File: backend/jest.config.js
+
+- [ ] T160 Frontend Vitest coverage config in `frontend/vitest.config.ts`
+  - Input/Return: n/a; Return: enforced ≥80% coverage
+  - Logic: enable coverage and thresholds
+  - Reference: Constitution II
+  - Tests: below threshold fails
+  - Done when: CI fails under 80%
+  - File: frontend/vitest.config.ts
+
+- [ ] T161 Health/Ready endpoints in `backend/src/routes/health.ts`
+  - Input/Return: n/a; Return: `/health` 200, `/ready` 200/503
+  - Logic: DB and adapter readiness checks
+  - Reference: Constitution VII
+  - Tests: integration tests for both endpoints
+  - Done when: endpoints mounted and tested
+  - File: backend/src/routes/health.ts
+
+- [ ] T162 Mount health routes in `backend/src/app.ts`
+  - Input/Return: n/a; Return: routes available
+  - Logic: mount early; add JSON responses
+  - Reference: Constitution VII
+  - Tests: health returns 200
+  - Done when: app serves endpoints
+  - File: backend/src/app.ts
+
+- [ ] T163 Health endpoint tests in `backend/tests/integration/api/health.test.ts`
+  - Input/Return: test cases; Return: green tests
+  - Logic: `/health` 200; `/ready` 200 when DB ok; `/ready` 503 on failure
+  - Reference: Constitution VII
+  - Tests: integration pass
+  - Done when: CI green
+  - File: backend/tests/integration/api/health.test.ts
+
+- [ ] T164 Central constants in `backend/src/config/constants.ts`
+  - Input/Return: n/a; Return: roles, statuses, limits
+  - Logic: export ROLES, SPEECH_STATUSES, size/duration/TTL constants
+  - Reference: Constitution I
+  - Tests: constants imported across modules
+  - Done when: hardcoded strings replaced
+  - File: backend/src/config/constants.ts
+
+- [ ] T165 Normalize audio-url response in `backend/src/routes/speeches.ts`
+  - Input/Return: n/a; Return: `{ url, expiresAt, ttlSeconds }`
+  - Logic: compute `expiresAt` and use `ttlSeconds`
+  - Reference: Spec FR-157–FR-161
+  - Tests: integration expects fields
+  - Done when: tests updated and pass
+  - File: backend/src/routes/speeches.ts
+
+- [ ] T166 Frontend client update for audio-url in `frontend/src/api/speeches.ts`
+  - Input/Return: n/a; Return: types/usage updated
+  - Logic: expect `{ url, expiresAt, ttlSeconds }`
+  - Reference: Spec FR-158
+  - Tests: unit adjusts
+  - Done when: client compiles/tests pass
+  - File: frontend/src/api/speeches.ts
+
+- [ ] T167 Notification service stub in `backend/src/services/notificationService.ts`
+  - Input/Return: `notifyFeedbackReady(userId, speechId, correlationId)`; Return: `Promise<void>`
+  - Logic: log-only stub; optional email adapter via env
+  - Reference: Spec Notifications; Constitution V
+  - Tests: unit tests mock email path
+  - Done when: called in pipeline
+  - File: backend/src/services/notificationService.ts
+
+- [ ] T168 Wire notifications in pipeline `backend/src/services/speechProcessingService.ts`
+  - Input/Return: n/a; Return: notify on `feedback_ready`
+  - Logic: call service after status mark
+  - Reference: Appendix B processSpeech
+  - Tests: integration mocks notify
+  - Done when: tests pass
+  - File: backend/src/services/speechProcessingService.ts
+
+- [ ] T169 Performance timing logs in `backend/src/services/speechProcessingService.ts`
+  - Input/Return: n/a; Return: structured timing fields
+  - Logic: log per-stage durations and total
+  - Reference: Success Criteria SC-006–SC-010
+  - Tests: asserts logs invoked with fields (mock logger)
+  - Done when: tests pass
+  - File: backend/src/services/speechProcessingService.ts
+
+- [ ] T170 CorrelationId propagation tests in `backend/tests/integration/api/logging.test.ts`
+  - Input/Return: test cases; Return: green tests
+  - Logic: request emits logs with correlationId across route→service
+  - Reference: Observability
+  - Tests: logger called with correlationId
+  - Done when: integration pass
+  - File: backend/tests/integration/api/logging.test.ts
+
+- [ ] T171 Frontend a11y tests for Dashboard in `frontend/src/__tests__/pages/Dashboard.a11y.test.tsx`
+  - Input/Return: test cases; Return: no critical violations
+  - Logic: render page; run axe; assert roles
+  - Reference: Constitution III
+  - Tests: pass
+  - Done when: CI green
+  - File: frontend/src/__tests__/pages/Dashboard.a11y.test.tsx
+
+- [ ] T172 Frontend a11y tests for RecordingDetail in `frontend/src/__tests__/pages/RecordingDetail.a11y.test.tsx`
+  - Input/Return: test cases; Return: no critical violations
+  - Logic: render page; run axe; assert roles
+  - Reference: Constitution III
+  - Tests: pass
+  - Done when: CI green
+  - File: frontend/src/__tests__/pages/RecordingDetail.a11y.test.tsx
+
+- [ ] T173 Implement `RecordingModal` in `frontend/src/components/RecordingModal.tsx`
+  - Input/Return: props; Return: modal UI and recording controls
+  - Logic: integrate `useRecorder`; produce webm; upload via API
+  - Reference: Appendix D — RecordingModal; US1
+  - Tests: component unit tests
+  - Done when: modal operates end-to-end
+  - File: frontend/src/components/RecordingModal.tsx
+
+- [ ] T174 Enhance `useRecorder` support/fallback in `frontend/src/hooks/useRecorder.ts`
+  - Input/Return: options; Return: recording control API
+  - Logic: detect MediaRecorder; graceful fallback to Upload
+  - Reference: Appendix D — useRecorder; Edge cases
+  - Tests: hook tests cover start/pause/stop
+  - Done when: tests pass
+  - File: frontend/src/hooks/useRecorder.ts
+
+- [ ] T175 Dashboard integrates RecordingModal in `frontend/src/pages/Dashboard.tsx`
+  - Input/Return: n/a; Return: Record button opens modal
+  - Logic: wire modal open/close; upload after stop
+  - Reference: Appendix D — Dashboard
+  - Tests: opens modal; triggers upload
+  - Done when: integration works
+  - File: frontend/src/pages/Dashboard.tsx
+
+- [ ] T176 Audio URL endpoint tests updated in `backend/tests/integration/api/speeches.audio-url.test.ts`
+  - Input/Return: test cases; Return: green tests
+  - Logic: expect `{ url, expiresAt, ttlSeconds }`
+  - Reference: FR-158–FR-161
+  - Tests: fields and TTL correctness
+  - Done when: all green
+  - File: backend/tests/integration/api/speeches.audio-url.test.ts
+
+- [ ] T177 ESLint import boundary rules in `backend/.eslintrc.json`
+  - Input/Return: n/a; Return: rule prevents provider SDK outside adapters
+  - Logic: `no-restricted-imports` for `@azure/*` and OpenAI SDK
+  - Reference: Constitution V
+  - Tests: lint fails on violations
+  - Done when: rule active
+  - File: backend/.eslintrc.json
+
+- [ ] T178 Recovery scheduling config in `backend/src/server.ts`
+  - Input/Return: n/a; Return: scheduled recovery every 5m (configurable)
+  - Logic: `setInterval`; env `RECOVERY_INTERVAL_MS`
+  - Reference: FR-165
+  - Tests: unit calling recovery; env overrides
+  - Done when: scheduling active
+  - File: backend/src/server.ts
+
+- [ ] T179 Add `RECOVERY_INTERVAL_MS` to env example in `backend/.env.example`
+  - Input/Return: n/a; Return: env documented
+  - Logic: default 300000
+  - Reference: FR-165
+  - Tests: loads via env loader
+  - Done when: present in file
+  - File: backend/.env.example
+
+- [ ] T180 Update list endpoint tests for transcript exclusion in `backend/tests/integration/api/speeches.test.ts`
+  - Input/Return: test cases; Return: green tests
+  - Logic: ensure list excludes `transcript.text`
+  - Reference: Appendix C — GET list
+  - Tests: exclusion asserted
+  - Done when: green
+  - File: backend/tests/integration/api/speeches.test.ts
