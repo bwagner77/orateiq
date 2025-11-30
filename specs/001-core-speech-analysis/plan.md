@@ -17,6 +17,11 @@ Technical Context
 - Performance Goals: ~31s metrics; ~70s feedback; polling 10s.
 - Constraints: 100MB file, 10–1800s duration, attempts ≤3.
 
+CI Quality Gates
+- Workflows: `.github/workflows/tests.yml` MUST run on `push` and `pull_request`.
+- Gates: `format:check` (Prettier), `lint` (ESLint), `test:coverage` ≥ 80% for backend critical modules and frontend.
+- Jobs: Separate backend and frontend jobs with caching; failures block merge per Constitution Sections I–II.
+
 Constitution Check
 - Testing Standards: Unit + integration tests listed in Appendix E.
 - RBAC & Privacy: Ownership enforcement; soft delete + retention; SAS TTL ≤ 3600.
@@ -37,6 +42,7 @@ Required Backend File Structure
 - backend/.prettierrc
 - backend/jest.config.js
 - backend/src/app.ts
+- backend/src/routes/health.ts
 - backend/src/server.ts
 - backend/src/config/db.ts
 - backend/src/config/azure.ts
@@ -74,6 +80,7 @@ Required Backend File Structure
 - backend/tests/unit/models/
 - backend/tests/unit/utils/
 - backend/tests/integration/api/
+- backend/tests/integration/api/health.test.ts
 - backend/tests/integration/workers/
 - backend/tests/fixtures/testData.ts
 
@@ -129,6 +136,12 @@ Docker and DevOps Configuration
 - Backend Dockerfile: dev/prod multi-stage (Node 20 alpine).
 - Frontend Dockerfile: dev stage and prod build to nginx.
 - ESLint + Prettier configs included.
+
+Health & Readiness Checks
+- `/health`: returns 200 `{ status: "ok", time }`.
+- `/ready`: returns 200 when DB ping succeeds and required env vars present; returns 503 otherwise.
+- Strict mode (`READINESS_CHECK_STRICT=true`): also validate adapter configs (storage, transcription) and include detailed `checks` in payload.
+- Both endpoints log with `correlationId`.
 
 ---
 

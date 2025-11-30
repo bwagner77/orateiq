@@ -235,6 +235,62 @@ Response (200 OK):
 }
 ```
 
+### Health & Readiness Endpoints
+
+These endpoints are required by the OrateIQ Constitution (Section VII) and MUST be implemented and exposed at all times.
+
+GET /health
+- Purpose: Liveness probe indicating the API process is up.
+- Auth: None.
+- Response: 200 OK
+```json
+{
+    "status": "ok",
+    "time": "2025-01-15T14:40:00.000Z"
+}
+```
+
+GET /ready
+- Purpose: Readiness probe indicating core dependencies are ready.
+- Auth: None.
+- Response:
+    - 200 OK when all checks pass
+    - 503 Service Unavailable when any mandatory check fails
+- Mandatory checks:
+    - Database connectivity ping succeeds
+    - Required environment variables present (e.g., `MONGODB_URI`, `JWT_SECRET`)
+- Optional checks (enabled when `READINESS_CHECK_STRICT=true`):
+    - Transcription adapter configuration present
+    - Storage adapter configuration present
+- Example 200 OK payload:
+```json
+{
+    "ready": true,
+    "checks": {
+        "db": true,
+        "adapters": {
+            "storage": true,
+            "transcription": true
+        }
+    }
+}
+```
+- Example 503 payload:
+```json
+{
+    "ready": false,
+    "checks": {
+        "db": false,
+        "adapters": {
+            "storage": true,
+            "transcription": false
+        }
+    },
+    "message": "Database not reachable"
+}
+```
+- Logging: Both endpoints MUST include `correlationId` in structured logs.
+
 ### External Service Integrations (Adapters)
 - Speech-to-Text (Azure Cognitive Services): transcript, confidence, language; backoff retries.
 - Speech Analysis (custom/Azure AI): computes metrics; retries.
@@ -243,6 +299,10 @@ Response (200 OK):
 
 ---
 
+- CI MUST enforce formatting (Prettier), linting (ESLint), and test coverage thresholds.
+- Coverage threshold: backend critical modules and frontend ≥ 80% lines/functions.
+- Workflows MUST run on `push` and `pull_request` to the default and feature branches.
+- Gates MUST block merge on violations.
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
