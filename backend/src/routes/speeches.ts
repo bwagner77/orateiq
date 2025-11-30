@@ -3,9 +3,10 @@ import multer from 'multer';
 import { authenticate } from '../middleware/authenticate';
 import { correlationId as correlationIdMw } from '../middleware/correlationId';
 import { withCorrelationId } from '../utils/logger';
-import { uploadAudio, deleteAudio } from '../services/azureStorageService';
+import { uploadAudio, deleteAudio, generateSasUrl } from '../services/azureStorageService';
 import { Speech } from '../models/Speech';
 import { enqueue } from '../services/queueService';
+import { ProcessingJob } from '../models/ProcessingJob';
 
 const upload = multer({ storage: multer.memoryStorage() });
 const router = Router();
@@ -95,6 +96,101 @@ router.post('/api/speeches/upload', correlationIdMw, authenticate, upload.single
       try { await deleteAudio(uploadResult.blobName, cid); } catch (delErr: any) { logger.error({ err: delErr?.message }, 'Rollback delete failed'); }
       throw err;
     }
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});
+
+// GET /api/speeches/:id — full document with ownership checks
+router.get('/api/speeches/:id', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const speech = await Speech.findOne({ id: req.params.id, isDeleted: false } as any);
+    if (!speech) {
+      return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    }
+    const user = (req as any).user;
+    if (!user || speech.userId !== user.userId) {
+      return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
+    }
+    logger.info({ speechId: speech.id, userId: user.userId }, 'Fetched speech');
+    return res.status(200).json({ correlationId: cid, speech });
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});
+
+// GET /api/speeches/:id/status — lightweight status, includes job state
+router.get('/api/speeches/:id/status', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const speech = await Speech.findOne({ id: req.params.id, isDeleted: false } as any).select('id status lastStageTimestamps updatedAt userId');
+    if (!speech) {
+      return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    }
+    const user = (req as any).user;
+    if (!user || speech.userId !== user.userId) {
+      return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
+    }
+    const job = await ProcessingJob.findOne({ speechId: speech.id } as any).select('status lastError attempts');
+    const payload: any = {
+      correlationId: cid,
+      id: speech.id,
+      status: (speech as any).status,
+      lastStageTimestamps: (speech as any).lastStageTimestamps,
+      updatedAt: (speech as any).updatedAt,
+    };
+    if (job) {
+      payload.progress = { jobStatus: (job as any).status, attempts: (job as any).attempts };
+      if ((job as any).lastError) payload.error = (job as any).lastError?.message || null;
+    }
+    logger.info({ speechId: speech.id, userId: user.userId }, 'Fetched speech status');
+    return res.status(200).json(payload);
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});
+
+// GET /api/speeches/:id/audio-url — SAS URL with TTL validation
+router.get('/api/speeches/:id/audio-url', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const ttlParam = req.query.ttlSeconds as string | undefined;
+    let ttlSeconds = ttlParam ? parseInt(ttlParam, 10) : 600;
+    if (Number.isNaN(ttlSeconds)) ttlSeconds = 600;
+    // Validate range 300-900, cap at 3600
+    if (ttlSeconds < 300 || ttlSeconds > 3600) {
+      return res.status(400).json({ error: { message: 'ttlSeconds must be between 300 and 3600' }, correlationId: cid });
+    }
+    // Clamp to 900 max preferred range
+    if (ttlSeconds > 900) ttlSeconds = 900;
+
+    const speech = await Speech.findOne({ id: req.params.id, isDeleted: false } as any).select('id userId audioMetadata');
+    if (!speech) {
+      return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    }
+    const user = (req as any).user;
+    if (!user || speech.userId !== user.userId) {
+      return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
+    }
+    const audioMeta = (speech as any).audioMetadata;
+    if (!audioMeta || !audioMeta.filePath) {
+      return res.status(404).json({ error: { message: 'Audio not available' }, correlationId: cid });
+    }
+    const url = await generateSasUrl(audioMeta.filePath, ttlSeconds, cid);
+    const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
+    logger.info({ speechId: speech.id, userId: user.userId, ttlSeconds }, 'Generated audio SAS URL');
+    res.set('Cache-Control', 'no-store');
+    return res.status(200).json({ correlationId: cid, url, expiresAt, ttlSeconds });
   } catch (err: any) {
     const status = err.statusCode || 500;
     const message = err.message || 'Internal Server Error';

@@ -288,7 +288,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: All green
   - File: backend/tests/integration/api/speeches.upload.test.ts
 
-- [ ] T033 [US1] Status endpoint authorization in `backend/src/routes/speeches.ts`
+ - [X] T033 [US1] Status endpoint authorization in `backend/src/routes/speeches.ts`
   - Input/Return: JWT; Return: 404/403
   - Logic: own speech; handle not found
   - Reference: Appendix C — GET /:id/status
@@ -296,7 +296,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T034 [US1] Status endpoint business/response in `backend/src/routes/speeches.ts`
+ - [X] T034 [US1] Status endpoint business/response in `backend/src/routes/speeches.ts`
   - Input/Return: n/a; Return: `{ id, status, lastStageTimestamps, updatedAt }`
   - Logic: select fields; return payload
   - Reference: Appendix C — GET /:id/status Response 200
@@ -312,7 +312,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: All green
   - File: backend/tests/integration/api/speeches.status.test.ts
 
-- [ ] T036 [US1] Audio URL endpoint validation/authorization in `backend/src/routes/speeches.ts`
+ - [X] T036 [US1] Audio URL endpoint validation/authorization in `backend/src/routes/speeches.ts`
   - Input/Return: `ttl`; Return: 400/404
   - Logic: validate `ttl<=3600`; own speech; audioMetadata exists
   - Reference: Appendix C — GET /:id/audio-url Implementation 1–5
@@ -320,7 +320,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T037 [US1] Audio URL endpoint business/response in `backend/src/routes/speeches.ts`
+ - [X] T037 [US1] Audio URL endpoint business/response in `backend/src/routes/speeches.ts`
   - Input/Return: n/a; Return: `{ url, expiresIn }`
   - Logic: call generateSasUrl; return TTL
   - Reference: Appendix C — Response 200
@@ -328,7 +328,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T038 [US1] Audio URL endpoint integration tests in `backend/tests/integration/api/speeches.audio-url.test.ts`
+ - [X] T038 [US1] Audio URL endpoint integration tests in `backend/tests/integration/api/speeches.audio-url.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: success; audio missing; unauthorized
   - Reference: Appendix E — speeches.test.ts
