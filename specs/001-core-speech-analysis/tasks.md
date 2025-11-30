@@ -574,7 +574,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Unit tests pass
   - File: backend/src/services/azureOpenAIService.ts
 
-- [ ] T104 [US3] SpeechProcessingService.generateAIFeedback() in `backend/src/services/speechProcessingService.ts`
+- [X] T104 [US3] SpeechProcessingService.generateAIFeedback() in `backend/src/services/speechProcessingService.ts`
   - Input/Return: `speech: Speech, correlationId: string`; Return: `AIFeedback`
   - Logic: validate prerequisites; build full system+user prompts (Appendix B); parse JSON; validate fields/ranges/lengths; persist AIFeedback; log
   - Reference: Appendix B — generateAIFeedback 1–18

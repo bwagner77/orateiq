@@ -2,6 +2,7 @@ import { withCorrelationId } from '../utils/logger';
 import { Speech } from '../models/Speech';
 import { generateSasUrl } from './azureStorageService';
 import { transcribe as azureTranscribe, WordInfo } from './azureSTTService';
+import { generateStructuredFeedback } from './azureOpenAIService';
 
 export async function processSpeech(speechId: string, correlationId: string): Promise<void> {
   const logger = withCorrelationId(correlationId);
@@ -32,9 +33,22 @@ export async function processSpeech(speechId: string, correlationId: string): Pr
     await speech.save();
     logger.info({ speechId }, 'Pipeline: analysis complete');
 
-    // Advance to next stage for future AI feedback (not implemented in this batch)
+    // Feedback generation stage
     await (speech as any).markGeneratingFeedback();
-    logger.info({ speechId, totalMs: Date.now() - start }, 'Pipeline: stages complete');
+    try {
+      const fb = await generateFeedback(speech as any, correlationId, 'practice');
+      (speech as any).aiFeedback = fb as any;
+    } catch (err: any) {
+      (speech as any).aiFeedback = { error: err?.message || 'Feedback generation failed', generatedAt: new Date() } as any;
+      logger.error({ speechId, err: err?.message }, 'Feedback generation failed; continuing without blocking');
+    }
+
+    // Mark as feedback ready regardless of feedback success
+    await (speech as any).markFeedbackReady();
+    (speech as any).completedAt = new Date();
+    (speech as any).updatedAt = new Date();
+    await speech.save();
+    logger.info({ speechId, totalMs: Date.now() - start }, 'Pipeline: complete');
   } catch (error: any) {
     (speech as any).lastAttempt = {
       timestamp: new Date(),
@@ -143,4 +157,46 @@ export async function calculateSpeechAnalysis(
     'Analysis: complete'
   );
   return analysis;
+}
+
+export async function generateFeedback(
+  speech: any,
+  correlationId: string,
+  mode: 'practice' | 'evaluation' = 'practice'
+): Promise<{
+  overallScore: number;
+  pacingScore: number;
+  toneScore: number;
+  clarityScore: number;
+  sentimentScore: number;
+  languageComplexity: number;
+  comments: string;
+  strengths: string[];
+  improvements: string[];
+  recommendations: string[];
+  modelVersion: string;
+  generatedAt: Date;
+}> {
+  const logger = withCorrelationId(correlationId);
+  if (!speech?.transcript || !speech?.speechAnalysis || !speech?.audioMetadata) {
+    throw new Error('Missing prerequisites for feedback');
+  }
+  const metrics = {
+    durationSec: Number(speech.audioMetadata.duration || 0),
+    wordCount: Number(speech.transcript.wordCount || 0),
+    speechRate: Number(speech.speechAnalysis.speechRate || 0),
+    fillerWordCount: Number(speech.speechAnalysis.fillerWordCount || 0),
+    pauseCount: Number(speech.speechAnalysis.pauseCount || 0),
+    averageConfidence: Number(speech.speechAnalysis.averageConfidence || 0),
+  };
+  logger.info({ speechId: speech.id, mode }, 'Feedback: generating');
+  const { feedback, model } = await generateStructuredFeedback({
+    mode,
+    transcriptText: String(speech.transcript.text || ''),
+    metrics,
+    correlationId,
+  });
+  const out = { ...feedback, modelVersion: model, generatedAt: new Date() };
+  logger.info({ speechId: speech.id, modelVersion: model }, 'Feedback: complete');
+  return out;
 }

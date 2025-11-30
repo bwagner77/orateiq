@@ -39,6 +39,22 @@ const LastAttemptSchema = new Schema({
   error: { type: String }
 }, { _id: false });
 
+const AIFeedbackSchema = new Schema({
+  overallScore: { type: Number, min: 0, max: 10 },
+  pacingScore: { type: Number, min: 0, max: 10 },
+  toneScore: { type: Number, min: 0, max: 10 },
+  clarityScore: { type: Number, min: 0, max: 10 },
+  sentimentScore: { type: Number, min: -1, max: 1 },
+  languageComplexity: { type: Number, min: 0, max: 10 },
+  comments: { type: String },
+  strengths: { type: [String], default: undefined },
+  improvements: { type: [String], default: undefined },
+  recommendations: { type: [String], default: undefined },
+  modelVersion: { type: String },
+  error: { type: String, default: null },
+  generatedAt: { type: Date, default: () => new Date() }
+}, { _id: false });
+
 const SpeechSchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
   userId: { type: String, required: true, index: true },
@@ -55,13 +71,15 @@ const SpeechSchema = new Schema({
   audioMetadata: { type: AudioMetadataSchema, default: null },
   transcript: { type: TranscriptSchema, default: null },
   speechAnalysis: { type: SpeechAnalysisSchema, default: null },
+  aiFeedback: { type: AIFeedbackSchema, default: null },
   isDeleted: { type: Boolean, default: false, required: true, index: true },
   deletedAt: { type: Date, default: null },
   retainedUntil: { type: Date, default: null, index: true },
   lastStageTimestamps: { type: LastStageTimestampsSchema, default: {} },
   lastAttempt: { type: LastAttemptSchema, default: {} },
   createdAt: { type: Date, default: () => new Date(), required: true },
-  updatedAt: { type: Date, default: () => new Date(), required: true }
+  updatedAt: { type: Date, default: () => new Date(), required: true },
+  completedAt: { type: Date, default: null }
 });
 
 SpeechSchema.index({ userId: 1, isDeleted: 1, createdAt: -1 });

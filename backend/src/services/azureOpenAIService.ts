@@ -52,7 +52,13 @@ export async function chatCompletions(
     body.response_format = { type: 'json_object' };
   }
 
-  const res = await fetch(url, {
+  const fetchFn: any = (globalThis as any).fetch;
+  if (!fetchFn) {
+    logger.error({}, 'Global fetch not available');
+    throw new Error('Fetch API not available in runtime');
+  }
+
+  const res = await fetchFn(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
