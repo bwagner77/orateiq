@@ -687,7 +687,49 @@ Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore 
 
 ---
 
-## Phase 7: Testing (T131–T145)
+## Phase 7: US5 User Management & Auth (T111–T115)
+
+Goal: Real user authentication end-to-end.
+Independent Test Criteria: Register/login issues tokens; refresh rotates; protected routes require auth; UI redirects appropriately.
+
+- [X] T111 [US5] Frontend Login page in `frontend/src/pages/Login.tsx`
+  - Input/Return: email/password; Return: redirects on success
+  - Logic: calls /api/auth/login; stores tokens via AuthContext
+  - Reference: Auth flows
+  - Tests: manual validation
+  - File: frontend/src/pages/Login.tsx
+
+- [X] T112 [US5] Frontend Register page in `frontend/src/pages/Register.tsx`
+  - Input/Return: email/password/confirm; Return: redirects on success
+  - Logic: calls /api/auth/register; auto-login on success
+  - Reference: Auth flows
+  - Tests: manual validation
+  - File: frontend/src/pages/Register.tsx
+
+- [X] T113 [US5] AuthContext provider in `frontend/src/contexts/AuthContext.tsx`
+  - Input/Return: context value; Return: token management
+  - Logic: in-memory + persisted tokens; auto-refresh; logout
+  - Reference: Auth flows
+  - Tests: manual validation
+  - File: frontend/src/contexts/AuthContext.tsx
+
+- [X] T114 [US5] Protected routes in `frontend/src/components/ProtectedRoute.tsx`
+  - Input/Return: children; Return: redirect unauthenticated
+  - Logic: gate Dashboard and SpeechDetail
+  - Reference: Routing
+  - Tests: manual validation
+  - File: frontend/src/components/ProtectedRoute.tsx
+
+- [X] T115 [US5] Axios token/refresh interceptors in `frontend/src/api/client.ts`
+  - Input/Return: requests; Return: auto-attached auth + refresh on 401
+  - Logic: queue while refreshing; retry original request
+  - Reference: Auth flows
+  - Tests: manual validation
+  - File: frontend/src/api/client.ts
+
+---
+
+## Phase 8: Testing (T131–T145)
 
 Goal: Backend/worker/frontend tests with scripts.
 Independent Test Criteria: All tests pass locally; CI runs tests.
