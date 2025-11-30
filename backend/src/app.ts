@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import healthRouter from './routes/health';
+import speechesRouter from './routes/speeches';
 import { correlationId } from './middleware/correlationId';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -12,6 +13,9 @@ export function createApp() {
 
   // Mount health routes early
   app.use('/', healthRouter);
+
+  // Speeches routes
+  app.use('/', speechesRouter);
 
   app.use(errorHandler);
 

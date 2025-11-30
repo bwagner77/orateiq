@@ -76,8 +76,7 @@ export async function failJob(jobId: string, error: Error, correlationId?: strin
       logger.error({ jobId, attempts: job.attempts, errorMessage: error.message }, 'Job permanently failed');
     } else {
       job.status = 'pending';
-      job.startedAt = null;
-      job.leaseExpiresAt = null as any;
+      job.set({ startedAt: undefined, leaseExpiresAt: undefined });
       logger.warn({ jobId, attempt: job.attempts, errorMessage: error.message }, 'Job retry scheduled');
     }
     job.updatedAt = new Date();
@@ -105,7 +104,10 @@ export async function findStuckJobs(staleThresholdMinutes = 15) {
 export async function resetJob(jobId: string, correlationId?: string) {
   const logger = withCorrelationId(correlationId);
   try {
-    await ProcessingJob.findByIdAndUpdate(jobId, { status: 'pending', startedAt: null, leaseExpiresAt: null, updatedAt: new Date() });
+    await ProcessingJob.findByIdAndUpdate(
+      jobId,
+      { status: 'pending', updatedAt: new Date() , $unset: { startedAt: "", leaseExpiresAt: "" } }
+    );
     logger.info({ jobId }, 'Job reset to pending');
   } catch (err: any) {
     logger.error({ jobId, err: err?.message }, 'resetJob failed');

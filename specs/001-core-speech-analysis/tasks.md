@@ -248,7 +248,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/queueService.ts
 
-- [ ] T028 [US1] Upload endpoint validation in `backend/src/routes/speeches.ts`
+- [X] T028 [US1] Upload endpoint validation in `backend/src/routes/speeches.ts`
   - Input/Return: multipart form; Return: 400 on invalid
   - Logic: size ≤100MB; ext whitelist; duration 10–1800; title ≤200; description ≤1000; user limit
   - Reference: Appendix C — POST /upload Validation 1–11
@@ -256,7 +256,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T029 [US1] Upload endpoint authorization in `backend/src/routes/speeches.ts`
+- [X] T029 [US1] Upload endpoint authorization in `backend/src/routes/speeches.ts`
   - Input/Return: JWT auth; Return: 401/403
   - Logic: require auth; associate userId on Speech
   - Reference: Appendix C — POST /upload
@@ -264,7 +264,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T030 [US1] Upload endpoint business logic in `backend/src/routes/speeches.ts`
+- [X] T030 [US1] Upload endpoint business logic in `backend/src/routes/speeches.ts`
   - Input/Return: file+fields; Return: 201 payload
   - Logic: speechId; Azure upload; build audioMetadata; create Speech; enqueue job
   - Reference: Appendix C — POST /upload Implementation 1–8
@@ -272,7 +272,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T031 [US1] Upload endpoint response formatting in `backend/src/routes/speeches.ts`
+- [X] T031 [US1] Upload endpoint response formatting in `backend/src/routes/speeches.ts`
   - Input/Return: n/a; Return: `{ speechId, status, message }`
   - Logic: format response per spec
   - Reference: Appendix C — Response 201
@@ -280,7 +280,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T032 [US1] Upload endpoint integration tests in `backend/tests/integration/api/speeches.upload.test.ts`
+ - [X] T032 [US1] Upload endpoint integration tests in `backend/tests/integration/api/speeches.upload.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: success; size>100MB; duration<10; title empty; bad ext
   - Reference: Appendix E — speeches.test.ts
