@@ -479,7 +479,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Integration tests pass
   - File: backend/src/workers/processingWorker.ts
 
-- [ ] T077 [US2] Recovery job in `backend/src/jobs/recoveryJob.ts`
+- [X] T077 [US2] Recovery job in `backend/src/jobs/recoveryJob.ts`
   - Input/Return: n/a; Return: job function
   - Logic: findStuckJobs; reset to pending; log
   - Reference: Appendix B — findStuck/reset; plan cron 5 min
@@ -1034,7 +1034,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: rule active
   - File: backend/.eslintrc.json
 
-- [ ] T178 Recovery scheduling config in `backend/src/server.ts`
+- [X] T178 Recovery scheduling config in `backend/src/server.ts`
   - Input/Return: n/a; Return: scheduled recovery every 5m (configurable)
   - Logic: `setInterval`; env `RECOVERY_INTERVAL_MS`
   - Reference: FR-165
