@@ -200,7 +200,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/azureStorageService.ts
 
-- [ ] T022 [P] [US1] QueueService.enqueue() in `backend/src/services/queueService.ts`
+- [X] T022 [P] [US1] QueueService.enqueue() in `backend/src/services/queueService.ts`
   - Input/Return: `speechId: string, userId: string, correlationId: string`; Return: `ProcessingJob`
   - Logic: Idempotent find; create pending; log
   - Reference: Appendix B — QueueService.enqueue 1–5
@@ -208,7 +208,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/queueService.ts
 
-- [ ] T023 [P] [US1] QueueService.claimNextJob() in `backend/src/services/queueService.ts`
+- [X] T023 [P] [US1] QueueService.claimNextJob() in `backend/src/services/queueService.ts`
   - Input/Return: none; Return: `ProcessingJob | null`
   - Logic: findOneAndUpdate pending; atomic `$inc`; FIFO sort; log waitTime
   - Reference: Appendix B — claimNextJob 1–3
@@ -216,7 +216,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/queueService.ts
 
-- [ ] T024 [P] [US1] QueueService.completeJob() in `backend/src/services/queueService.ts`
+- [X] T024 [P] [US1] QueueService.completeJob() in `backend/src/services/queueService.ts`
   - Input/Return: `jobId: string, correlationId: string`; Return: `Promise<void>`
   - Logic: status=complete; completedAt; updatedAt; log
   - Reference: Appendix B — completeJob 1–2
@@ -224,7 +224,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/queueService.ts
 
-- [ ] T025 [P] [US1] QueueService.failJob() in `backend/src/services/queueService.ts`
+- [X] T025 [P] [US1] QueueService.failJob() in `backend/src/services/queueService.ts`
   - Input/Return: `jobId: string, error: Error, correlationId: string`; Return: `Promise<void>`
   - Logic: if attempts ≥3 → failed + lastError; else → pending + lastError; save; log
   - Reference: Appendix B — failJob 1–6
@@ -232,7 +232,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/queueService.ts
 
-- [ ] T026 [P] [US1] QueueService.findStuckJobs() in `backend/src/services/queueService.ts`
+- [X] T026 [P] [US1] QueueService.findStuckJobs() in `backend/src/services/queueService.ts`
   - Input/Return: `staleThresholdMinutes?: number`; Return: `ProcessingJob[]`
   - Logic: query processing older than threshold; attempts <3
   - Reference: Appendix B — findStuckJobs 1–3
@@ -240,7 +240,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: backend/src/services/queueService.ts
 
-- [ ] T027 [P] [US1] QueueService.resetJob() in `backend/src/services/queueService.ts`
+- [X] T027 [P] [US1] QueueService.resetJob() in `backend/src/services/queueService.ts`
   - Input/Return: `jobId: string, correlationId: string`; Return: `Promise<void>`
   - Logic: status=pending; clear startedAt; updatedAt; log
   - Reference: Appendix B — resetJob 1–2

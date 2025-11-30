@@ -16,6 +16,7 @@ const ProcessingJobSchema = new Schema({
   lastError: { type: LastErrorSchema, default: {} },
   enqueuedAt: { type: Date, default: () => new Date(), required: true, index: true },
   startedAt: { type: Date, default: null },
+  leaseExpiresAt: { type: Date, default: null },
   completedAt: { type: Date, default: null },
   updatedAt: { type: Date, default: () => new Date(), required: true, index: true }
 });
