@@ -28,7 +28,7 @@ function ScoreCard({ label, score }: { label: string; score: number }) {
 export default function FeedbackPanel({ feedback, mode = 'practice', loading }: Props) {
   if (loading) {
     return (
-      <div className="space-y-6 animate-pulse">
+      <div className="space-y-6 animate-pulse" data-testid="feedback-skeleton">
         <div className="h-24 bg-gray-200 rounded" />
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {Array.from({ length: 5 }).map((_, i) => (

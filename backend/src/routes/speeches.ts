@@ -7,6 +7,7 @@ import { uploadAudio, deleteAudio, generateSasUrl } from '../services/azureStora
 import { Speech } from '../models/Speech';
 import { enqueue } from '../services/queueService';
 import { ProcessingJob } from '../models/ProcessingJob';
+import { validate, isRequiredString, isOptionalString } from '../middleware/validateRequest';
 
 const upload = multer({ storage: multer.memoryStorage() });
 const router = Router();
@@ -14,7 +15,16 @@ const router = Router();
 const MIME_WHITELIST = new Set(['audio/mpeg', 'audio/wav', 'audio/webm', 'audio/x-m4a', 'audio/m4a']);
 const MAX_BYTES = 104857600; // 100MB
 
-router.post('/api/speeches/upload', correlationIdMw, authenticate, upload.single('file'), async (req: Request, res: Response) => {
+router.post(
+  '/api/speeches/upload',
+  correlationIdMw,
+  authenticate,
+  upload.single('file'),
+  validate([
+    { field: 'title', check: isRequiredString(200), message: 'Title required (1-200 chars)' },
+    { field: 'description', check: isOptionalString(1000), message: 'Description must be <=1000 chars' },
+  ]),
+  async (req: Request, res: Response) => {
   const cid = (req as any).correlationId as string;
   const logger = withCorrelationId(cid);
   try {
@@ -30,9 +40,7 @@ router.post('/api/speeches/upload', correlationIdMw, authenticate, upload.single
     if (file.size > MAX_BYTES) {
       return res.status(400).json({ error: { message: 'File size exceeds 100MB limit' }, correlationId: cid });
     }
-    if (!title || typeof title !== 'string' || title.trim().length === 0 || title.length > 200) {
-      return res.status(400).json({ error: { message: 'Title required and must be <= 200 characters' }, correlationId: cid });
-    }
+    // title validated by middleware
     if (mode && !['practice', 'evaluation'].includes(mode)) {
       return res.status(400).json({ error: { message: 'Invalid mode' }, correlationId: cid });
     }
@@ -101,7 +109,8 @@ router.post('/api/speeches/upload', correlationIdMw, authenticate, upload.single
     const message = err.message || 'Internal Server Error';
     return res.status(status).json({ error: { message }, correlationId: cid });
   }
-});
+  }
+);
 
 // GET /api/speeches/:id — full document with ownership checks
 router.get('/api/speeches/:id', correlationIdMw, authenticate, async (req: Request, res: Response) => {
@@ -257,6 +266,67 @@ router.patch('/api/speeches/:id', correlationIdMw, authenticate, async (req: Req
     await speech.save();
     logger.info({ speechId: speech.id }, 'Speech updated');
     return res.status(200).json({ correlationId: cid, speech });
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});
+
+// POST /api/speeches/:id/restore — restore a soft-deleted speech if within retention window
+router.post('/api/speeches/:id/restore', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const user = (req as any).user;
+    const speech = await Speech.findOne({ id: req.params.id } as any);
+    if (!speech) return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    if (!user || speech.userId !== user.userId) return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
+    if (!(speech as any).isDeleted) return res.status(400).json({ error: { message: 'Speech is not deleted' }, correlationId: cid });
+    const retainedUntil = (speech as any).retainedUntil as Date | undefined;
+    if (retainedUntil && retainedUntil.getTime() < Date.now()) {
+      return res.status(400).json({ error: { message: 'Retention window expired; cannot restore' }, correlationId: cid });
+    }
+    (speech as any).isDeleted = false;
+    (speech as any).deletedAt = undefined;
+    (speech as any).retainedUntil = undefined;
+    (speech as any).updatedAt = new Date();
+    await speech.save();
+    logger.info({ speechId: speech.id }, 'Speech restored');
+    return res.status(200).json({ correlationId: cid, speech });
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});
+
+// POST /api/speeches/:id/retry — enqueue processing again if failed or job absent
+router.post('/api/speeches/:id/retry', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const user = (req as any).user;
+    const speech = await Speech.findOne({ id: req.params.id, isDeleted: false } as any);
+    if (!speech) return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    if (!user || speech.userId !== user.userId) return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
+
+    // Only allow retry if status failed OR still uploaded (never processed) OR processing error captured
+    const status = (speech as any).status;
+    if (!['failed', 'uploaded'].includes(status)) {
+      return res.status(400).json({ error: { message: 'Retry allowed only for failed or uploaded speeches' }, correlationId: cid });
+    }
+
+    // Reset status to uploaded and clear lastAttempt for new processing
+    (speech as any).status = 'uploaded';
+    (speech as any).lastAttempt = undefined;
+    (speech as any).updatedAt = new Date();
+    (speech as any).lastStageTimestamps = { ...(speech as any).lastStageTimestamps, uploaded: new Date() };
+    await speech.save();
+
+    await enqueue((speech as any).id, (speech as any).userId, cid);
+    logger.info({ speechId: speech.id }, 'Speech re-enqueued for processing');
+    return res.status(200).json({ correlationId: cid, message: 'Speech re-queued for processing' });
   } catch (err: any) {
     const status = err.statusCode || 500;
     const message = err.message || 'Internal Server Error';

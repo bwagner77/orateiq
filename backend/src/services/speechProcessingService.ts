@@ -3,6 +3,9 @@ import { Speech } from '../models/Speech';
 import { generateSasUrl } from './azureStorageService';
 import { transcribe as azureTranscribe, WordInfo } from './azureSTTService';
 import { generateStructuredFeedback } from './azureOpenAIService';
+import { AIFeedback } from '../models/AIFeedback';
+import { v4 as uuid } from 'uuid';
+import { notifyFeedbackReady } from './notificationService';
 
 export async function processSpeech(speechId: string, correlationId: string): Promise<void> {
   const logger = withCorrelationId(correlationId);
@@ -14,10 +17,12 @@ export async function processSpeech(speechId: string, correlationId: string): Pr
   }
 
   const start = Date.now();
+  const timings: { transcribingStart?: number; analyzingStart?: number; feedbackStart?: number } = {};
   logger.info({ speechId, status: (speech as any).status }, 'Pipeline: start');
 
   try {
     // Stage: Transcribing
+    timings.transcribingStart = Date.now();
     await (speech as any).markTranscribing();
     const { transcript, words } = await transcribeAudio(speech, correlationId);
     (speech as any).transcript = transcript as any;
@@ -26,6 +31,7 @@ export async function processSpeech(speechId: string, correlationId: string): Pr
     logger.info({ speechId, wordCount: transcript.wordCount }, 'Pipeline: transcribing complete');
 
     // Stage: Analyzing
+    timings.analyzingStart = Date.now();
     await (speech as any).markAnalyzing();
     const analysis = await calculateSpeechAnalysis(speech as any, correlationId, words);
     (speech as any).speechAnalysis = analysis as any;
@@ -34,10 +40,30 @@ export async function processSpeech(speechId: string, correlationId: string): Pr
     logger.info({ speechId }, 'Pipeline: analysis complete');
 
     // Feedback generation stage
+    timings.feedbackStart = Date.now();
     await (speech as any).markGeneratingFeedback();
     try {
       const fb = await generateFeedback(speech as any, correlationId, 'practice');
-      (speech as any).aiFeedback = fb as any;
+      // Persist via AIFeedback discriminator
+      const feedbackDoc = await AIFeedback.create({
+        id: uuid(),
+        speechId: speech.id,
+        userId: speech.userId,
+        type: 'AI',
+        overallScore: fb.overallScore,
+        pacingScore: fb.pacingScore,
+        toneScore: fb.toneScore,
+        clarityScore: fb.clarityScore,
+        sentimentScore: fb.sentimentScore,
+        languageComplexity: fb.languageComplexity,
+        comments: fb.comments,
+        strengths: fb.strengths,
+        improvements: fb.improvements,
+        recommendations: fb.recommendations,
+        modelVersion: fb.modelVersion,
+        generatedAt: fb.generatedAt
+      } as any);
+      (speech as any).aiFeedback = feedbackDoc.toObject();
     } catch (err: any) {
       (speech as any).aiFeedback = { error: err?.message || 'Feedback generation failed', generatedAt: new Date() } as any;
       logger.error({ speechId, err: err?.message }, 'Feedback generation failed; continuing without blocking');
@@ -48,7 +74,19 @@ export async function processSpeech(speechId: string, correlationId: string): Pr
     (speech as any).completedAt = new Date();
     (speech as any).updatedAt = new Date();
     await speech.save();
-    logger.info({ speechId, totalMs: Date.now() - start }, 'Pipeline: complete');
+    const totalMs = Date.now() - start;
+    const transcribingMs = timings.analyzingStart! - timings.transcribingStart!;
+    const analyzingMs = timings.feedbackStart! - timings.analyzingStart!;
+    const feedbackMs = Date.now() - timings.feedbackStart!;
+    logger.info({ speechId, transcribingMs, analyzingMs, feedbackMs, totalMs }, 'Pipeline: timing');
+
+    // Notify after feedback ready
+    try {
+      await notifyFeedbackReady((speech as any).userId, (speech as any).id, correlationId);
+    } catch (notifyErr: any) {
+      logger.warn({ speechId, err: notifyErr?.message }, 'Notification failed (non-blocking)');
+    }
+    logger.info({ speechId, totalMs }, 'Pipeline: complete');
   } catch (error: any) {
     (speech as any).lastAttempt = {
       timestamp: new Date(),

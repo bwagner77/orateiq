@@ -336,7 +336,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: All green
   - File: backend/tests/integration/api/speeches.audio-url.test.ts
 
-- [ ] T039 [US1] Request validator middleware in `backend/src/middleware/validateRequest.ts`
+- [X] T039 [US1] Request validator middleware in `backend/src/middleware/validateRequest.ts`
   - Input/Return: validation result; Return: 400 payload
   - Logic: centralize validation error handling
   - Reference: Appendix C — validation rules
@@ -408,7 +408,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/components/RecordingCard.tsx
 
-- [ ] T048 [US1] StatusBadge props/mapping in `frontend/src/components/StatusBadge.tsx`
+- [X] T048 [US1] StatusBadge props/mapping in `frontend/src/components/StatusBadge.tsx`
   - Input/Return: `status: string`; Return: badge element
   - Logic: map status→color/icon; render text
   - Reference: Appendix D — StatusBadge mapping
@@ -416,7 +416,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/components/StatusBadge.tsx
 
-- [ ] T049 [US1] StatusBadge unit tests in `frontend/src/__tests__/components/StatusBadge.test.tsx`
+- [X] T049 [US1] StatusBadge unit tests in `frontend/src/__tests__/components/StatusBadge.test.tsx`
   - Input/Return: test cases; Return: green tests
   - Logic: render all statuses; assert classes/icons
   - Reference: Appendix E — StatusBadge tests
@@ -550,7 +550,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
 Story Goal: Generate structured AI feedback and display.
 Independent Test Criteria: Feedback document created; GET returns object; UI renders.
 
-- [ ] T101 [P] [US3] Feedback base model in `backend/src/models/Feedback.ts`
+- [X] T101 [P] [US3] Feedback base model in `backend/src/models/Feedback.ts`
   - Input/Return: n/a; Return: `FeedbackModel`
   - Logic: base fields; discriminator key; indexes
   - Reference: Appendix A — Feedback Base
@@ -558,7 +558,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Unit tests pass
   - File: backend/src/models/Feedback.ts
 
-- [ ] T102 [P] [US3] AIFeedback discriminator in `backend/src/models/AIFeedback.ts`
+- [X] T102 [P] [US3] AIFeedback discriminator in `backend/src/models/AIFeedback.ts`
   - Input/Return: n/a; Return: `AIFeedbackModel`
   - Logic: adds modelVersion; discriminator 'AI'
   - Reference: Appendix A — AIFeedback
@@ -582,7 +582,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Unit tests pass
   - File: backend/src/services/speechProcessingService.ts
 
-- [ ] T105 [US3] GET /api/speeches/:speechId/feedback authorization in `backend/src/routes/feedback.ts`
+- [X] T105 [US3] GET /api/speeches/:speechId/feedback authorization in `backend/src/routes/feedback.ts`
   - Input/Return: JWT; Return: 404
   - Logic: ensure speech exists and owned
   - Reference: Appendix C — GET feedback Implementation
@@ -590,7 +590,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Integration tests pass
   - File: backend/src/routes/feedback.ts
 
-- [ ] T106 [US3] GET /api/speeches/:speechId/feedback logic/response in `backend/src/routes/feedback.ts`
+- [X] T106 [US3] GET /api/speeches/:speechId/feedback logic/response in `backend/src/routes/feedback.ts`
   - Input/Return: speechId; Return: `{ feedback } | { feedback: null, message }`
   - Logic: find AI feedback; format payload
   - Reference: Appendix C — Response 200
@@ -598,7 +598,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Integration tests pass
   - File: backend/src/routes/feedback.ts
 
-- [ ] T107 [P] [US3] Feedback API client in `frontend/src/api/feedback.ts`
+- [X] T107 [P] [US3] Feedback API client in `frontend/src/api/feedback.ts`
   - Input/Return: `speechId`; Return: feedback payload
   - Logic: GET `/api/speeches/:speechId/feedback`
   - Reference: Appendix C — endpoint; Appendix D — RecordingDetail usage
@@ -606,7 +606,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Unit tests pass
   - File: frontend/src/api/feedback.ts
 
-- [ ] T108 [US3] FeedbackPanel props/layout in `frontend/src/components/FeedbackPanel.tsx`
+- [X] T108 [US3] FeedbackPanel props/layout in `frontend/src/components/FeedbackPanel.tsx`
   - Input/Return: `feedback`; Return: UI
   - Logic: render score cards, comments, strengths, improvements, recommendations
   - Reference: Appendix D — FeedbackPanel
@@ -614,7 +614,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Unit tests pass
   - File: frontend/src/components/FeedbackPanel.tsx
 
-- [ ] T109 [US3] FeedbackPanel unit tests in `frontend/src/__tests__/components/FeedbackPanel.test.tsx`
+- [X] T109 [US3] FeedbackPanel unit tests in `frontend/src/__tests__/components/FeedbackPanel.test.tsx`
   - Input/Return: test cases; Return: green tests
   - Logic: scores and text render; lists mapped
   - Reference: Appendix E — Frontend tests
@@ -661,7 +661,7 @@ Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T120 [US4] POST restore in `backend/src/routes/speeches.ts`
+- [X] T120 [US4] POST restore in `backend/src/routes/speeches.ts`
   - Input/Return: id; Return: restored speech
   - Logic: only if isDeleted and before retainedUntil; unset flags; update
   - Reference: Appendix C — Restore 1–9
@@ -669,7 +669,7 @@ Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T121 [US4] POST retry in `backend/src/routes/speeches.ts`
+- [X] T121 [US4] POST retry in `backend/src/routes/speeches.ts`
   - Input/Return: id; Return: 200 message
   - Logic: only if job failed or absent; reset status to uploaded; enqueue
   - Reference: Appendix C — Retry 1–11
@@ -677,7 +677,7 @@ Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T122 [US4] Dashboard actions delete/restore in `frontend/src/pages/Dashboard.tsx`
+- [X] T122 [US4] Dashboard actions delete/restore in `frontend/src/pages/Dashboard.tsx`
   - Input/Return: id; Return: list updates
   - Logic: confirmation; call API; refresh list
   - Reference: Appendix D — handlers
@@ -829,7 +829,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: Key paths instrumented
   - File: backend/src/utils/logger.ts
 
-- [ ] T148 EmptyState component in `frontend/src/components/EmptyState.tsx`
+- [X] T148 EmptyState component in `frontend/src/components/EmptyState.tsx`
   - Input/Return: props; Return: UI
   - Logic: show helpful empty messaging
   - Reference: Appendix D — components
@@ -837,7 +837,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: Used in Dashboard
   - File: frontend/src/components/EmptyState.tsx
 
-- [ ] T149 Loading component in `frontend/src/components/Loading.tsx`
+- [X] T149 Loading component in `frontend/src/components/Loading.tsx`
   - Input/Return: props; Return: spinner UI
   - Logic: show loading indicator
   - Reference: Appendix D — components
@@ -845,7 +845,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: Used in pages
   - File: frontend/src/components/Loading.tsx
 
-- [ ] T150 ErrorMessage component in `frontend/src/components/ErrorMessage.tsx`
+- [X] T150 ErrorMessage component in `frontend/src/components/ErrorMessage.tsx`
   - Input/Return: `message`; Return: alert UI
   - Logic: show error banner
   - Reference: Appendix D — components
@@ -964,7 +964,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: CI green
   - File: backend/tests/integration/api/health.test.ts
 
-- [ ] T164 Central constants in `backend/src/config/constants.ts`
+- [X] T164 Central constants in `backend/src/config/constants.ts`
   - Input/Return: n/a; Return: roles, statuses, limits
   - Logic: export ROLES, SPEECH_STATUSES, size/duration/TTL constants
   - Reference: Constitution I
@@ -972,7 +972,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: hardcoded strings replaced
   - File: backend/src/config/constants.ts
 
-- [ ] T165 Normalize audio-url response in `backend/src/routes/speeches.ts`
+- [X] T165 Normalize audio-url response in `backend/src/routes/speeches.ts`
   - Input/Return: n/a; Return: `{ url, expiresAt, ttlSeconds }`
   - Logic: compute `expiresAt` and use `ttlSeconds`
   - Reference: Spec FR-157–FR-161
@@ -980,7 +980,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: tests updated and pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T166 Frontend client update for audio-url in `frontend/src/api/speeches.ts`
+- [X] T166 Frontend client update for audio-url in `frontend/src/api/speeches.ts`
   - Input/Return: n/a; Return: types/usage updated
   - Logic: expect `{ url, expiresAt, ttlSeconds }`
   - Reference: Spec FR-158
@@ -988,7 +988,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: client compiles/tests pass
   - File: frontend/src/api/speeches.ts
 
-- [ ] T167 Notification service stub in `backend/src/services/notificationService.ts`
+- [X] T167 Notification service stub in `backend/src/services/notificationService.ts`
   - Input/Return: `notifyFeedbackReady(userId, speechId, correlationId)`; Return: `Promise<void>`
   - Logic: log-only stub; optional email adapter via env
   - Reference: Spec Notifications; Constitution V
@@ -996,7 +996,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: called in pipeline
   - File: backend/src/services/notificationService.ts
 
-- [ ] T168 Wire notifications in pipeline `backend/src/services/speechProcessingService.ts`
+- [X] T168 Wire notifications in pipeline `backend/src/services/speechProcessingService.ts`
   - Input/Return: n/a; Return: notify on `feedback_ready`
   - Logic: call service after status mark
   - Reference: Appendix B processSpeech
@@ -1004,7 +1004,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: tests pass
   - File: backend/src/services/speechProcessingService.ts
 
-- [ ] T169 Performance timing logs in `backend/src/services/speechProcessingService.ts`
+- [X] T169 Performance timing logs in `backend/src/services/speechProcessingService.ts`
   - Input/Return: n/a; Return: structured timing fields
   - Logic: log per-stage durations and total
   - Reference: Success Criteria SC-006–SC-010
@@ -1084,7 +1084,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: scheduling active
   - File: backend/src/server.ts
 
-- [ ] T179 Add `RECOVERY_INTERVAL_MS` to env example in `backend/.env.example`
+- [X] T179 Add `RECOVERY_INTERVAL_MS` to env example in `backend/.env.example`
   - Input/Return: n/a; Return: env documented
   - Logic: default 300000
   - Reference: FR-165

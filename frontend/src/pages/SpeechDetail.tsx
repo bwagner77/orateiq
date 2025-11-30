@@ -5,6 +5,7 @@ import AudioPlayer from '../components/AudioPlayer';
 import TranscriptView from '../components/TranscriptView';
 import FeedbackPanel from '../components/FeedbackPanel';
 import { getSpeech, getSpeechStatus, Speech, StatusResponse, updateSpeech, deleteSpeech } from '../api/speeches';
+import { getFeedback } from '../api/feedback';
 import { usePolling } from '../hooks/usePolling';
 
 // TODO: Replace with AuthContext in Phase 8
@@ -50,6 +51,18 @@ export default function SpeechDetail() {
       setSpeech({ ...speech, status: statusData.status, lastStageTimestamps: statusData.lastStageTimestamps, updatedAt: statusData.updatedAt });
     }
   }, [statusData]);
+
+  useEffect(() => {
+    // Fetch feedback once status transitions to feedback_ready and we don't have it yet
+    if (!speech || !id) return;
+    if (speech.status === 'feedback_ready' && !speech.aiFeedback) {
+      getFeedback(token, speech.id)
+        .then((res) => {
+          if (res.feedback) setSpeech({ ...speech, aiFeedback: res.feedback });
+        })
+        .catch(() => {/* silent */});
+    }
+  }, [speech?.status, speech?.aiFeedback, id, token]);
 
   if (loading) {
     return (

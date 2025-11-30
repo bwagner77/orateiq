@@ -1,20 +1,24 @@
 type Props = { status: string };
 
+const STATUS_MAP: Record<string, { text: string; classes: string; icon?: string }> = {
+  uploaded: { text: 'Uploaded', classes: 'bg-gray-100 text-gray-800', icon: '⬆' },
+  transcribing: { text: 'Transcribing', classes: 'bg-yellow-100 text-yellow-800', icon: '✍' },
+  analyzing: { text: 'Analyzing', classes: 'bg-yellow-100 text-yellow-800', icon: '📊' },
+  generating_feedback: { text: 'Generating Feedback', classes: 'bg-yellow-100 text-yellow-800', icon: '🤖' },
+  feedback_ready: { text: 'Ready', classes: 'bg-green-100 text-green-800', icon: '✅' },
+  failed: { text: 'Failed', classes: 'bg-red-100 text-red-800', icon: '⚠' },
+  archived: { text: 'Archived', classes: 'bg-gray-100 text-gray-600', icon: '🗄' },
+  staging: { text: 'Staging', classes: 'bg-gray-100 text-gray-800', icon: '⏳' },
+};
+
 export default function StatusBadge({ status }: Props) {
-  const map: Record<string, { text: string; classes: string }> = {
-    staging: { text: 'Staging', classes: 'bg-gray-100 text-gray-800' },
-    uploaded: { text: 'Uploaded', classes: 'bg-gray-100 text-gray-800' },
-    transcribing: { text: 'Transcribing', classes: 'bg-yellow-100 text-yellow-800' },
-    analyzing: { text: 'Analyzing', classes: 'bg-yellow-100 text-yellow-800' },
-    generating_feedback: { text: 'Generating Feedback', classes: 'bg-yellow-100 text-yellow-800' },
-    feedback_ready: { text: 'Ready', classes: 'bg-green-100 text-green-800' },
-    failed: { text: 'Failed', classes: 'bg-red-100 text-red-800' },
-    archived: { text: 'Archived', classes: 'bg-gray-100 text-gray-600' },
-  };
-  const cfg = map[status] || { text: status, classes: 'bg-gray-100 text-gray-800' };
+  const cfg = STATUS_MAP[status] || { text: status, classes: 'bg-gray-100 text-gray-800', icon: '•' };
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${cfg.classes}`}>
-      {cfg.text}
+    <span data-testid="status-badge" className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${cfg.classes}`}>
+      {cfg.icon && <span aria-hidden="true">{cfg.icon}</span>}
+      <span>{cfg.text}</span>
     </span>
   );
 }
+
+export { STATUS_MAP };

@@ -3,6 +3,7 @@ import cors from 'cors';
 import healthRouter from './routes/health';
 import authRouter from './routes/auth';
 import speechesRouter from './routes/speeches';
+import feedbackRouter from './routes/feedback';
 import { correlationId } from './middleware/correlationId';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -20,6 +21,9 @@ export function createApp() {
 
   // Speeches routes
   app.use('/', speechesRouter);
+
+  // Feedback routes
+  app.use('/', feedbackRouter);
 
   app.use(errorHandler);
 

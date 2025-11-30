@@ -89,6 +89,11 @@ export async function getSpeechStatus(token: string, id: string): Promise<Status
   return res.data as StatusResponse;
 }
 
+export async function getSpeechFeedback(token: string, id: string): Promise<{ feedback: Speech['aiFeedback'] | null }> {
+  const res = await apiClient.get(`/api/speeches/${id}/feedback`, { headers: { Authorization: `Bearer ${token}` } });
+  return res.data as { feedback: Speech['aiFeedback'] | null };
+}
+
 export async function getAudioUrl(token: string, id: string, ttlSeconds?: number): Promise<AudioUrlResponse> {
   const res = await apiClient.get(`/api/speeches/${id}/audio-url`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -127,6 +132,13 @@ export async function deleteSpeech(
   const res = await apiClient.delete(`/api/speeches/${id}`, {
     headers: { Authorization: `Bearer ${token}` },
     params: { permanent: opts?.permanent ? 'true' : 'false' },
+  });
+  return res.data as any;
+}
+
+export async function restoreSpeech(token: string, id: string): Promise<{ speech: Speech; correlationId: string } | { message: string }> {
+  const res = await apiClient.post(`/api/speeches/${id}/restore`, null, {
+    headers: { Authorization: `Bearer ${token}` },
   });
   return res.data as any;
 }
