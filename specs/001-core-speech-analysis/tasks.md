@@ -160,7 +160,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
 Story Goal: Upload audio and track status.
 Independent Test Criteria: Upload returns 201 and enqueues job; status reflects stages; frontend polls and updates UI.
 
-- [ ] T017 [P] [US1] Implement `Speech` model in `backend/src/models/Speech.ts`
+- [X] T017 [P] [US1] Implement `Speech` model in `backend/src/models/Speech.ts`
   - Input/Return: n/a; Return: `SpeechModel`
   - Logic: Define schema and instance methods per Appendix A
   - Reference: Appendix A — Speech Model
@@ -168,7 +168,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Model aligns with spec
   - File: backend/src/models/Speech.ts
 
-- [ ] T018 [P] [US1] Implement `ProcessingJob` model in `backend/src/models/ProcessingJob.ts`
+- [X] T018 [P] [US1] Implement `ProcessingJob` model in `backend/src/models/ProcessingJob.ts`
   - Input/Return: n/a; Return: `ProcessingJobModel`
   - Logic: Schema with indexes; status/attempts
   - Reference: Appendix A — ProcessingJob Model
