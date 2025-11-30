@@ -1,0 +1,1650 @@
+The plan MUST include the following technical specifications and implementation requirements. 
+
+## Required Architecture
+
+### Technology Stack Requirements
+The plan must use:
+- Backend: Node. js 20.x, Express 4.x, TypeScript 5.x, Mongoose 8. x
+- Frontend: React 18.x, Vite 5.x, TypeScript 5. x, Tailwind CSS 3.x (local install, no CDN)
+- Database: MongoDB 7.x
+- Storage: Azure Blob Storage (@azure/storage-blob v12)
+- AI Services: Azure Cognitive Services Speech-to-Text, Azure OpenAI GPT-4
+- Authentication: JWT (jsonwebtoken v9. x)
+- Testing: Backend (Jest 29.x + Supertest), Frontend (Vitest + React Testing Library)
+- DevOps: Docker + Docker Compose, ESLint, Prettier
+
+### Core Architecture Pattern Requirements
+The plan must implement async job processing using MongoDB as persistent queue with:
+- Background worker process running separately from Express API server
+- Recovery cron for fault tolerance running every 5 minutes
+- Fire-and-forget upload pattern (return 201 immediately after enqueueing)
+- Frontend polling for status updates every 10 seconds
+
+### Critical Design Decision - 3-Stage Pipeline with Progressive Disclosure
+The plan must implement a 3-stage processing pipeline:
+- Stage 1: Transcription via Azure Speech-to-Text
+- Stage 2: Calculate basic metrics instantly (speechRate, fillerWordCount, pauseCount, averageConfidence) and save to SpeechAnalysis embedded object
+- Stage 3: Pass calculated metrics to OpenAI GPT-4 which generates scores and text feedback saved to separate AIFeedback document
+
+This design enables progressive disclosure where users see basic metrics in approximately 31 seconds while detailed AI feedback completes in approximately 70 seconds total.
+
+### Data Model Design Requirements
+The plan must implement:
+- Speech entity uses embedded subdocuments for audioMetadata, transcript, and speechAnalysis (1:1 relationships stored together, not reference IDs)
+- Speech must NOT have aiFeedbackId field - Feedback is stored in separate collection for scalability
+- Feedback uses abstract base class with discriminator pattern for AIFeedback and EvaluatorFeedback
+- Core scoring dimensions (pacingScore, toneScore, clarityScore, sentimentScore, languageComplexity) must be in Feedback base class so both AI and human evaluators can score the same dimensions
+- SpeechAnalysis must contain only calculated objective metrics (speechRate, fillerWordCount, pauseCount, averageConfidence) - NO subjective scores
+- AIFeedback extends Feedback and adds only modelVersion field
+- EvaluatorFeedback extends Feedback and adds evaluatorId, confidenceScore, engagementScore
+
+### API Structure Requirements
+The plan must implement:
+- /api/speeches/:id returns Speech with embedded audioMetadata, transcript, speechAnalysis
+- /api/speeches/:speechId/feedback returns Feedback (AIFeedback or EvaluatorFeedback) from separate collection
+- Feedback endpoint must return null (not 404) if feedback not ready yet per SC-024
+
+### Status Flow Requirements
+The plan must implement this exact status progression:
+staging → uploaded → transcribing → analyzing → generating_feedback → feedback_ready → archived
+
+### Spec. md Alignment Notes
+The plan must account for these differences from spec. md:
+- API endpoint renamed from /api/recordings to /api/speeches for clarity
+- Speech uses embedded objects (audioMetadata, transcript, speechAnalysis) not reference IDs
+- Speech does NOT have aiFeedbackId field
+- Core scoring fields moved to Feedback base class
+- SpeechAnalysis contains only calculated metrics (no scores)
+- Status flow includes explicit generating_feedback status
+- Soft delete fields (isDeleted, deletedAt, retainedUntil) added to Speech entity
+- User entity adds passwordHash, dataRetentionDays, recordingMaxMinutes, emailNotificationsEnabled
+
+## Required Project Structure
+
+### Backend File Structure
+The plan must create these files:
+- backend/Dockerfile
+- backend/package.json
+- backend/tsconfig.json
+- backend/. env. example
+- backend/. eslintrc.json
+- backend/. prettierrc
+- backend/jest.config.js
+- backend/src/app. ts
+- backend/src/server.ts
+- backend/src/config/db.ts
+- backend/src/config/azure.ts
+- backend/src/config/env.ts
+- backend/src/models/Speech.ts
+- backend/src/models/ProcessingJob.ts
+- backend/src/models/AudioMetadata.ts (embedded schema, not standalone model)
+- backend/src/models/Transcript.ts (embedded schema, not standalone model)
+- backend/src/models/SpeechAnalysis.ts (embedded schema, not standalone model)
+- backend/src/models/Feedback.ts (abstract base class with discriminator)
+- backend/src/models/AIFeedback. ts (extends Feedback)
+- backend/src/models/EvaluatorFeedback. ts (extends Feedback, placeholder for future)
+- backend/src/models/User.ts
+- backend/src/routes/speeches.ts
+- backend/src/routes/feedback.ts
+- backend/src/routes/index.ts
+- backend/src/middleware/authenticate.ts
+- backend/src/middleware/authorize.ts
+- backend/src/middleware/correlationId.ts
+- backend/src/middleware/errorHandler.ts
+- backend/src/middleware/validateRequest.ts
+- backend/src/services/queueService.ts
+- backend/src/services/speechProcessingService.ts
+- backend/src/services/azureStorageService.ts
+- backend/src/services/azureSTTService.ts
+- backend/src/services/azureOpenAIService.ts
+- backend/src/services/notificationService.ts
+- backend/src/workers/processingWorker.ts
+- backend/src/jobs/recoveryJob.ts
+- backend/src/utils/logger.ts
+- backend/src/utils/validators.ts
+- backend/src/types/express. d.ts
+- backend/src/types/models.ts
+- backend/tests/unit/services/
+- backend/tests/unit/models/
+- backend/tests/unit/utils/
+- backend/tests/integration/api/
+- backend/tests/integration/workers/
+- backend/tests/fixtures/testData.ts
+
+### Frontend File Structure
+The plan must create these files:
+- frontend/Dockerfile
+- frontend/index.html
+- frontend/vite.config.ts
+- frontend/vitest.config.ts
+- frontend/tailwind.config.js
+- frontend/postcss.config.js
+- frontend/tsconfig.json
+- frontend/package.json
+- frontend/. eslintrc.json
+- frontend/.prettierrc
+- frontend/public/images/fallback. jpg
+- frontend/src/main.tsx
+- frontend/src/App.tsx
+- frontend/src/api/speeches.ts
+- frontend/src/api/feedback.ts
+- frontend/src/api/client.ts
+- frontend/src/pages/Dashboard.tsx
+- frontend/src/pages/RecordingDetail.tsx
+- frontend/src/pages/NotFound.tsx
+- frontend/src/components/NavBar.tsx
+- frontend/src/components/RecordingModal. tsx
+- frontend/src/components/UploadModal.tsx
+- frontend/src/components/RecordingCard.tsx
+- frontend/src/components/StatusBadge.tsx
+- frontend/src/components/AudioPlayer.tsx
+- frontend/src/components/FeedbackPanel.tsx
+- frontend/src/components/MetricsGrid.tsx
+- frontend/src/components/TranscriptView.tsx
+- frontend/src/components/Loading.tsx
+- frontend/src/components/ErrorMessage.tsx
+- frontend/src/components/EmptyState.tsx
+- frontend/src/hooks/usePolling.ts
+- frontend/src/hooks/useRecorder.ts
+- frontend/src/hooks/useAudioUpload.ts
+- frontend/src/contexts/NotificationContext.tsx
+- frontend/src/types/speech.ts
+- frontend/src/types/feedback.ts
+- frontend/src/types/api.ts
+- frontend/src/utils/formatDuration.ts
+- frontend/src/utils/formatDate.ts
+- frontend/src/utils/logger.ts
+- frontend/src/__tests__/pages/
+- frontend/src/__tests__/components/
+- frontend/src/__tests__/hooks/
+- frontend/test/setup.ts
+
+## Required Data Model Specifications
+
+### Speech Entity (Main Entity) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Represents a recorded or uploaded speech and its processing lifecycle with embedded 1:1 related data. 
+
+**Mongoose Implementation Requirements**:
+The plan must use embedded subdocuments for audioMetadata, transcript, and speechAnalysis.  These must be stored within the Speech document, not as separate collections.  Define schemas for each but only export Speech as a model.
+
+**Required Schema Fields**:
+- id: String, required, unique, indexed (UUID v4)
+- userId: String, required, indexed (reference to User collection)
+- title: String, required, maxlength 200
+- description: String, maxlength 1000
+- recordDate: Date, default Date.now
+- status: String, enum [staging, uploaded, transcribing, analyzing, generating_feedback, feedback_ready, archived], default staging, required, indexed
+- audioMetadata: AudioMetadataSchema embedded object, nullable (see AudioMetadata schema below)
+- transcript: TranscriptSchema embedded object, nullable (see Transcript schema below)
+- speechAnalysis: SpeechAnalysisSchema embedded object, nullable (see SpeechAnalysis schema below)
+- isDeleted: Boolean, default false, indexed
+- deletedAt: Date, nullable
+- retainedUntil: Date, nullable, indexed
+- lastStageTimestamps: Object containing uploaded Date nullable, transcribing Date nullable, analyzing Date nullable, generating_feedback Date nullable, feedback_ready Date nullable
+- lastAttempt: Object containing timestamp Date nullable, stage String nullable, error String nullable
+- createdAt: Date, default Date. now, required
+- updatedAt: Date, default Date.now, required
+
+**Required Indexes**:
+- Compound index on userId ascending, isDeleted ascending, createdAt descending (for user speech list queries with soft delete filtering)
+- Compound index on status ascending, updatedAt ascending (for processing monitoring and worker queries)
+
+**Required Instance Methods**:
+- markTranscribing(): Must set status to transcribing, set lastStageTimestamps.transcribing to now, set updatedAt to now, save document, return promise
+- markAnalyzing(): Must set status to analyzing, set lastStageTimestamps.analyzing to now, set updatedAt to now, save document, return promise
+- markGeneratingFeedback(): Must set status to generating_feedback, set lastStageTimestamps.generating_feedback to now, set updatedAt to now, save document, return promise
+- markFeedbackReady(): Must set status to feedback_ready, set lastStageTimestamps.feedback_ready to now, set updatedAt to now, save document, return promise
+
+**Collection Name**: speeches
+
+### AudioMetadata Schema (Embedded in Speech) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Stores metadata about uploaded audio file.  Embedded as subdocument within Speech, not a separate collection.
+
+**Implementation Requirements**: The plan must define as Mongoose schema but not export as model. Used only as embedded type in Speech.audioMetadata field.
+
+**Required Schema Fields**:
+- filePath: String, required (Azure Blob Storage path including container and blob name)
+- format: String, enum [MP3, WAV, M4A, OGG, WEBM], required
+- fileSize: Number, required, min 0, max 104857600 (100MB maximum per FR-011)
+- duration: Number, required, min 10, max 1800 (seconds, 10 seconds minimum to 30 minutes maximum per FR-012)
+- sampleRate: Number, nullable (optional, extracted from audio file metadata if available)
+- uploadedAt: Date, default Date.now, required
+
+**No separate collection or indexes needed** as this is embedded. 
+
+### Transcript Schema (Embedded in Speech) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Stores transcribed text from Azure Speech-to-Text. Embedded as subdocument within Speech, not a separate collection.
+
+**Implementation Requirements**: The plan must define as Mongoose schema but not export as model. Used only as embedded type in Speech.transcript field.
+
+**Required Schema Fields**:
+- text: String, required (full transcribed text)
+- wordCount: Number, required, min 0
+- language: String, default en-US
+- confidence: Number, min 0, max 1 (Azure STT overall confidence score, proxy for clarity)
+- generatedAt: Date, default Date. now, required
+
+**Required Instance Methods** (on embedded subdocument):
+- calculateWordCount(): Must split text by whitespace regex, filter non-empty words, set wordCount to array length, return wordCount
+
+**No separate collection or indexes needed** as this is embedded.
+
+### SpeechAnalysis Schema (Embedded in Speech) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Contains calculated objective metrics from Stage 2 of pipeline. Embedded as subdocument within Speech, not a separate collection.  Must contain ONLY calculated metrics, NO subjective scores.
+
+**Implementation Requirements**: The plan must define as Mongoose schema but not export as model. Used only as embedded type in Speech.speechAnalysis field.
+
+**Required Schema Fields**:
+- speechRate: Number, required, min 0 (words per minute, calculated as wordCount divided by duration in minutes)
+- fillerWordCount: Number, required, min 0 (count of filler words like um, uh, like, you know, so, actually, basically, literally using regex)
+- pauseCount: Number, default 0, min 0 (count of significant pauses over 500 milliseconds between words from Azure STT word timestamps)
+- averageConfidence: Number, required, min 0, max 1 (Azure STT overall confidence score, used as clarity proxy)
+- generatedAt: Date, default Date. now, required
+
+**No separate collection or indexes needed** as this is embedded.
+
+### ProcessingJob Entity (Job Queue) - REQUIRED IMPLEMENTATION
+
+**Purpose**: MongoDB-based job queue for async speech processing with retry logic and stuck job recovery.
+
+**Required Schema Fields**:
+- speechId: String, required, unique, indexed (reference to Speech. id)
+- correlationId: String, required, indexed (trace ID for request correlation across services)
+- userId: String, required (reference to User, for notification purposes)
+- status: String, enum [pending, processing, complete, failed], default pending, required, indexed
+- attempts: Number, default 0, min 0, max 3
+- currentStage: String, enum [transcribing, analyzing, generating_feedback, null], default null
+- lastError: Object containing message String nullable, stack String nullable, timestamp Date nullable
+- enqueuedAt: Date, default Date.now, required, indexed
+- startedAt: Date, nullable
+- completedAt: Date, nullable
+- updatedAt: Date, default Date. now, required, indexed
+
+**Required Indexes**:
+- Compound index on status ascending, enqueuedAt ascending (for FIFO worker polling to claim oldest pending job first)
+- Compound index on status ascending, updatedAt ascending, attempts ascending (for recovery cron to detect stuck jobs)
+- Unique index on speechId (one active job per speech)
+
+**Collection Name**: processing_jobs
+
+### Feedback Entity (Abstract Base Class) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Abstract base class for all feedback types using Mongoose discriminator pattern.  Contains fields common to both AI and human evaluator feedback including core scoring dimensions.
+
+**Mongoose Implementation Requirements**: The plan must define base schema with discriminatorKey set to feedbackType. Export Feedback model as base.  AIFeedback and EvaluatorFeedback must extend using discriminator method.
+
+**Required Schema Fields (Base)**:
+- id: String, required, unique, indexed (UUID v4)
+- speechId: String, required, indexed (reference to Speech.id)
+- feedbackType: String, enum [AI, Evaluator], required (discriminator key)
+- overallScore: Number, required, min 0, max 10 (composite assessment)
+- pacingScore: Number, required, min 0, max 10 (speech rate and rhythm assessment)
+- toneScore: Number, required, min 0, max 10 (vocal energy and engagement assessment)
+- clarityScore: Number, required, min 0, max 10 (coherence and structure assessment)
+- sentimentScore: Number, required, min -1, max 1 (emotional tone, negative to positive)
+- languageComplexity: Number, required, min 0, max 10 (vocabulary sophistication, simple to advanced)
+- comments: String, required, minlength 50 (text feedback, minimum 2-3 paragraphs)
+- strengths: Array of String, required, minlength 3, maxlength 5 (specific strengths with examples)
+- improvements: Array of String, required, minlength 3, maxlength 5 (areas for improvement with examples)
+- recommendations: Array of String, required, minlength 3, maxlength 5 (actionable steps)
+- createdAt: Date, default Date.now, required
+- updatedAt: Date, default Date.now, required
+
+**Required Indexes**:
+- Compound index on speechId ascending, feedbackType ascending
+- Index on createdAt descending
+
+**Collection Name**: feedback (single collection for all feedback types)
+
+**Discriminator Key**: feedbackType
+
+### AIFeedback Entity (Extends Feedback) - REQUIRED IMPLEMENTATION
+
+**Purpose**: AI-generated feedback from OpenAI GPT-4.  Extends Feedback base class with AI-specific fields. 
+
+**Mongoose Implementation Requirements**: The plan must create using Feedback. discriminator method with discriminator value AI.
+
+**Required Additional Schema Fields** (beyond Feedback base):
+- modelVersion: String, required (OpenAI model identifier from API response metadata, e.g.  gpt-4-turbo-2024-04-09)
+
+**Inherits from Feedback**: id, speechId, feedbackType (automatically set to AI), overallScore, pacingScore, toneScore, clarityScore, sentimentScore, languageComplexity, comments, strengths, improvements, recommendations, createdAt, updatedAt
+
+**Discriminator Value**: feedbackType equals AI
+
+### EvaluatorFeedback Entity (Extends Feedback) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Human evaluator feedback.  Extends Feedback base class with evaluator-specific fields.  Placeholder for future manual evaluation feature, not implemented in this feature.
+
+**Mongoose Implementation Requirements**: The plan must create using Feedback. discriminator method with discriminator value Evaluator.
+
+**Required Additional Schema Fields** (beyond Feedback base):
+- evaluatorId: String, required (reference to User.userId who provided the feedback)
+- confidenceScore: Number, required, min 0, max 10 (speaker confidence assessment, evaluator-specific dimension)
+- engagementScore: Number, required, min 0, max 10 (audience engagement assessment, evaluator-specific dimension)
+
+**Inherits from Feedback**: id, speechId, feedbackType (automatically set to Evaluator), overallScore, pacingScore, toneScore, clarityScore, sentimentScore, languageComplexity, comments, strengths, improvements, recommendations, createdAt, updatedAt
+
+**Discriminator Value**: feedbackType equals Evaluator
+
+### User Entity (Update Existing) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Update existing User model with additional fields for soft delete retention and recording limits.
+
+**Required New Fields to Add to Existing User Schema**:
+- passwordHash: String, required (bcrypt hashed password for authentication)
+- dataRetentionDays: Number, default 30, min 7, max 90, required (soft delete retention period in days before permanent deletion per FR-153)
+- recordingMaxMinutes: Number, default 15, min 7, max 30, required (browser recording maximum duration in minutes per FR-012)
+- emailNotificationsEnabled: Boolean, default true (whether to send email notifications when feedback is ready)
+
+**Existing Fields** (from spec. md):
+- userId: String, required, unique, indexed
+- name: String, required
+- email: String, required, unique, indexed
+- roles: Array of String, enum [Speaker, Evaluator, Admin], required
+- createdAt: Date, default Date.now
+- lastLoginAt: Date, nullable
+
+**Collection Name**: users
+
+## Required Processing Pipeline Architecture
+
+### Fire-and-Forget Pattern - REQUIRED IMPLEMENTATION
+
+The plan must implement:
+- POST /api/speeches/upload endpoint returns HTTP 201 status IMMEDIATELY after enqueueing job in MongoDB ProcessingJob collection
+- Actual speech processing happens asynchronously in separate background worker process (different Node.js process from Express API server)
+- Worker process runs independently as long-running process continuously polling ProcessingJob collection for pending jobs
+- Frontend polls GET /api/speeches/:id/status every 10 seconds to track processing progress
+- This is NOT an external queue service like Azure Storage Queue, RabbitMQ, or AWS SQS
+- This IS MongoDB used as persistent job queue via atomic operations on ProcessingJob collection
+- Workers must claim jobs atomically using MongoDB findOneAndUpdate operation with status filter to prevent race conditions
+- If worker crashes mid-processing, recovery cron running every 5 minutes detects stuck jobs (status processing AND updatedAt older than 15 minutes AND attempts less than 3) and resets to pending
+- Each pipeline stage must update both Speech. status and ProcessingJob.currentStage for observability
+
+### 3-Stage Pipeline - REQUIRED IMPLEMENTATION
+
+**Stage 1: Transcription**
+The plan must implement:
+- Input: Audio file stored in Azure Blob Storage at path from Speech.audioMetadata.filePath
+- Process: Call Azure Cognitive Services Speech-to-Text batch transcription API with audio blob SAS URL, language en-US, detailed output format for word-level timestamps
+- Output: Transcript embedded object saved to Speech.transcript with fields text, wordCount, confidence, language, generatedAt
+- Speech Status Transition: uploaded → transcribing (when stage starts)
+- ProcessingJob currentStage: transcribing
+- Estimated Duration: Approximately 30 seconds for 5-minute audio file
+- Success Criteria: Transcript. confidence >= 0.7 (configurable threshold, if below threshold log warning but continue processing)
+- Error Handling: If Azure STT fails, mark job as failed, increment attempts, retry up to 3 times with exponential backoff
+
+**Stage 2: Speech Analysis (Calculate Metrics)**
+The plan must implement:
+- Input: Speech.transcript embedded object and Speech.audioMetadata embedded object
+- Process: Calculate objective metrics using custom backend logic (NOT AI):
+  - speechRate: Calculate as transcript.wordCount divided by audioMetadata.duration divided by 60 to get words per minute
+  - fillerWordCount: Use regex pattern to count case-insensitive occurrences of filler words (um, uh, like, you know, so, actually, basically, literally) in transcript. text
+  - pauseCount: If Azure STT response includes word-level timestamps array, iterate through words array and count gaps between consecutive words greater than 500 milliseconds, otherwise default to 0
+  - averageConfidence: Extract directly from transcript.confidence field
+- Output: SpeechAnalysis embedded object saved to Speech.speechAnalysis with calculated metrics and generatedAt timestamp
+- Speech Status Transition: transcribing → analyzing (when stage starts)
+- ProcessingJob currentStage: analyzing
+- Estimated Duration: Less than 1 second (instant calculation, pure computation)
+- Progressive Disclosure Benefit: User can view basic metrics (speechRate, fillerWordCount, pauseCount) in dashboard approximately 31 seconds after upload while waiting for AI feedback generation
+- Error Handling: If calculation fails (malformed transcript data), fail job permanently (do not retry), log error with correlationId
+
+**Stage 3: AI Feedback Generation**
+The plan must implement:
+- Input: Speech.transcript. text, Speech.speechAnalysis (all calculated metrics), Speech.audioMetadata. duration
+- Process: Call Azure OpenAI GPT-4 API with detailed prompt that includes transcript text and calculated metrics as context
+- Output: AIFeedback document created in feedback collection with feedbackType AI, all scoring fields, text feedback arrays, modelVersion from API response
+- Speech Status Transition: analyzing → generating_feedback (when stage starts), then generating_feedback → feedback_ready (when stage completes)
+- ProcessingJob currentStage: generating_feedback
+- Estimated Duration: Approximately 20-40 seconds depending on transcript length and API latency
+- Total Pipeline Duration: Approximately 52-72 seconds for typical 5-10 minute audio (well under SC-010 requirement of 5 minutes maximum for 15-minute audio)
+- Error Handling: If OpenAI API fails, mark job as failed, increment attempts, retry up to 3 times, if all attempts exhausted mark Speech status as failed and notify user
+
+**Stage 4: Notification**
+The plan must implement:
+- Input: Completed AIFeedback document
+- Process: Send email notification to User.email if User.emailNotificationsEnabled is true, create in-app notification record
+- Output: User notified that feedback is ready for viewing
+- Estimated Duration: Approximately 2 seconds
+- Error Handling: If notification fails, log error but do not fail the job (feedback is still available to user)
+
+## Required Service Layer Implementation
+
+### QueueService (services/queueService.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Abstraction layer for ProcessingJob collection operations with atomic guarantees to prevent race conditions.
+
+**Dependencies**: ProcessingJob model, logger utility
+
+**Required Method: enqueue(speechId: string, userId: string, correlationId: string): Promise<IProcessingJob>**
+
+Purpose: Enqueue new processing job immediately after audio upload completes. Returns created job without blocking.  Idempotent operation that returns existing job if already enqueued. 
+
+The plan must implement this logic:
+1. Call ProcessingJob.findOne with filter object containing speechId equals provided speechId parameter AND status in array containing pending and processing
+2. If existing job found (findOne returns non-null): Call logger.warn with message Job already exists for speech and context object containing speechId, correlationId, existingJobId from existing._id converted to string, existingStatus from existing.status, then return existing job document
+3. If no existing job found (findOne returns null): Call ProcessingJob.create with object containing speechId from parameter, userId from parameter, correlationId from parameter, status set to string pending, attempts set to number 0, enqueuedAt set to new Date(), updatedAt set to new Date()
+4. Store created job in variable named job
+5. Call logger.info with message Job enqueued and context object containing jobId from job._id converted to string, speechId from job.speechId, userId from job.userId, correlationId from job.correlationId
+6. Return job document
+
+**Required Method: claimNextJob(): Promise<IProcessingJob | null>**
+
+Purpose: Atomic job claiming for background worker process. Uses MongoDB findOneAndUpdate to prevent race conditions between multiple worker instances.  Returns null if no jobs available.  FIFO ordering by enqueuedAt field ensures oldest jobs processed first.
+
+The plan must implement this logic:
+1. Call ProcessingJob.findOneAndUpdate with three arguments: filter object containing status equals string pending AND attempts field with $lt operator equals number 3, update object containing $set operator with nested object containing status set to string processing, startedAt set to new Date(), updatedAt set to new Date(), and $inc operator with nested object containing attempts incremented by number 1, options object containing sort property set to object with enqueuedAt property set to number 1 for ascending FIFO order and new property set to boolean true to return updated document
+2. Store result in variable named job
+3. If job is not null (job exists): Call logger.info with message Worker claimed job and context object containing jobId from job._id converted to string, speechId from job.speechId, attempt from job.attempts, correlationId from job.correlationId, enqueuedAt from job.enqueuedAt, waitTime calculated as Date.now() minus job.enqueuedAt. getTime() in milliseconds
+4. Return job or null
+
+**Required Method: completeJob(jobId: string, correlationId: string): Promise<void>**
+
+Purpose: Mark job as successfully completed after all pipeline stages finish successfully. 
+
+The plan must implement this logic:
+1. Call ProcessingJob. findByIdAndUpdate with jobId parameter and update object containing status set to string complete, completedAt set to new Date(), updatedAt set to new Date()
+2. Call logger.info with message Job completed and context object containing jobId, correlationId, completedAt set to new Date()
+
+**Required Method: failJob(jobId: string, error: Error, correlationId: string): Promise<void>**
+
+Purpose: Handle job failure with retry logic.  If attempts less than 3 return job to pending status for automatic retry. If attempts greater than or equal to 3 mark as failed permanently and do not retry.
+
+The plan must implement this logic:
+1. Call ProcessingJob.findById with jobId parameter, store result in variable job
+2. If job is null: Throw new Error with message Job not found for failJob and context containing jobId
+3. Check if job.attempts is greater than or equal to number 3
+4. If attempts >= 3 (permanent failure): Set job.status to string failed, set job.lastError. message to error.message, set job.lastError.stack to error. stack, set job.lastError. timestamp to new Date(), call logger.error with message Job permanently failed and context object containing jobId, correlationId, attempts from job.attempts, errorMessage from error.message
+5. If attempts < 3 (retry eligible): Set job.status to string pending to re-queue for retry, set job.lastError.message to error.message, set job.lastError.timestamp to new Date(), call logger.warn with message Job retry scheduled and context object containing jobId, correlationId, attempt from job.attempts, errorMessage from error.message
+6. Set job.updatedAt to new Date()
+7. Call job.save() and await the promise
+
+**Required Method: findStuckJobs(staleThresholdMinutes: number = 15): Promise<IProcessingJob[]>**
+
+Purpose: Find stuck jobs for recovery cron. Returns jobs with status processing AND updatedAt older than threshold AND attempts less than 3.  Called by recovery cron every 5 minutes. 
+
+The plan must implement this logic:
+1. Calculate staleTime by creating new Date with timestamp set to Date.now() minus staleThresholdMinutes multiplied by 60 multiplied by 1000 to convert minutes to milliseconds
+2. Call ProcessingJob.find with filter object containing status equals string processing, updatedAt with $lt operator less than staleTime, attempts with $lt operator less than number 3
+3. Return array of stuck job documents
+
+**Required Method: resetJob(jobId: string, correlationId: string): Promise<void>**
+
+Purpose: Re-enqueue stuck job by resetting status to pending for recovery cron to restore failed worker jobs.
+
+The plan must implement this logic:
+1. Call ProcessingJob.findByIdAndUpdate with jobId parameter and update object containing status set to string pending, startedAt set to null, updatedAt set to new Date()
+2. Call logger.info with message Job reset to pending and context object containing jobId, correlationId
+
+### SpeechProcessingService (services/speechProcessingService.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Orchestrates the 3-stage AI pipeline with error handling, status updates, and retry logic coordination.
+
+**Dependencies**: Speech model, queueService, azureStorageService, azureSTTService, azureOpenAIService, notificationService, logger utility
+
+**Required Method: processSpeech(speechId: string, correlationId: string): Promise<void>**
+
+Purpose: Main processing pipeline entry point called by background worker. Updates Speech status at each stage.  Handles errors and updates lastAttempt tracking for debugging. 
+
+The plan must implement this logic:
+1. Call Speech.findOne with filter object containing id equals speechId parameter, store result in variable speech
+2.  If speech is null: Throw new Error with message Speech not found and context object containing speechId
+3. Call logger.info with message Starting pipeline for speech and context object containing speechId, correlationId, currentStatus from speech.status
+4. Begin try block for error handling
+5. Call speech.markTranscribing() method and await promise to update status
+6. Call this.transcribeAudio passing speech document and correlationId, await promise, store result in variable transcript
+7. Set speech.transcript to transcript object
+8. Call speech.save() and await promise
+9. Call speech.markAnalyzing() method and await promise to update status
+10.  Call this.calculateSpeechAnalysis passing speech document and correlationId, await promise, store result in variable speechAnalysis
+11. Set speech. speechAnalysis to speechAnalysis object
+12. Call speech.save() and await promise
+13. Call speech.markGeneratingFeedback() method and await promise to update status
+14. Call this.generateAIFeedback passing speech document and correlationId, await promise, store result in variable aiFeedback
+15. Call speech.markFeedbackReady() method and await promise to update status
+16. Call notificationService.notifyFeedbackReady passing speech. userId and speechId, await promise
+17. Call logger.info with message Pipeline complete and context object containing speechId, correlationId, totalDuration calculated as Date.now() minus speech. lastStageTimestamps.uploaded. getTime() in milliseconds
+18. Begin catch block to handle any errors from try block
+19. In catch block: Set speech.lastAttempt. timestamp to new Date(), set speech.lastAttempt.stage to speech.status, set speech.lastAttempt.error to error.message
+20. Call speech.save() and await promise
+21. Call logger.error with message Pipeline stage failed and context object containing speechId, correlationId, stage from speech.status, errorMessage from error.message, errorStack from error.stack
+22. Re-throw error to allow worker to handle retry logic via queueService.failJob
+
+**Required Method: transcribeAudio(speech: ISpeech, correlationId: string): Promise<ITranscript>**
+
+Purpose: Stage 1 implementation - Transcription via Azure Speech-to-Text batch API with word-level timestamps.
+
+The plan must implement this logic:
+1. Check if speech.audioMetadata is null: If null throw new Error with message AudioMetadata not found
+2. Store speech.audioMetadata in variable audioMetadata
+3. Call azureStorageService.generateSasUrl passing audioMetadata.filePath and correlationId, await promise, store result in variable audioUrl
+4. Call logger.info with message Starting transcription and context object containing speechId from speech.id, correlationId, audioFormat from audioMetadata.format, duration from audioMetadata.duration
+5. Call azureSTTService.transcribe passing audioUrl and options object containing language set to string en-US, enableWordLevelTimestamps set to boolean true, correlationId, await promise, store result in variable transcriptionResult
+6. Extract from transcriptionResult: text property, words array property, confidence property, language property
+7. Create transcript object with properties: text from transcriptionResult.text, wordCount calculated by calling this.calculateWordCount passing transcriptionResult.text, language from transcriptionResult.language, confidence from transcriptionResult.confidence, generatedAt set to new Date()
+8. Call logger.info with message Transcription complete and context object containing speechId, correlationId, wordCount from transcript.wordCount, confidence from transcript.confidence formatted to 2 decimal places
+9. Return transcript object
+
+**Required Method: calculateWordCount(text: string): number**
+
+Purpose: Helper method to calculate word count by splitting on whitespace and filtering empty strings.
+
+The plan must implement this logic:
+1. Call text.split with regex /\s+/ to split on whitespace, store result in array
+2. Call filter on array with predicate function that returns true if word. length > 0
+3. Return filtered array length property
+
+**Required Method: calculateSpeechAnalysis(speech: ISpeech, correlationId: string): Promise<ISpeechAnalysis>**
+
+Purpose: Stage 2 implementation - Calculate objective metrics using custom backend logic (NOT AI).  Enables progressive disclosure of basic metrics before AI feedback ready.
+
+The plan must implement this logic:
+1. Check if speech.audioMetadata is null: If null throw new Error with message AudioMetadata not found
+2. Check if speech.transcript is null: If null throw new Error with message Transcript not found for analysis
+3. Store speech.audioMetadata in variable audioMetadata
+4. Store speech.transcript in variable transcript
+5. Call logger.info with message Calculating speech analysis and context object containing speechId from speech.id, correlationId
+6. Calculate speechRate: Divide transcript.wordCount by audioMetadata.duration divided by 60 to convert seconds to minutes, store in variable speechRate
+7. Calculate fillerWordCount: Define array fillerWords containing strings [um, uh, like, you know, so, actually, basically, literally], create regex pattern by joining fillerWords with pipe separator and wrapping in word boundaries with global and case-insensitive flags, call transcript.text. match with regex pattern, if match result is not null get length property else default to 0, store in variable fillerWordCount
+8. Initialize pauseCount to number 0
+9. If transcript has words property and words is array with length > 1: Loop through words array starting at index 1, for each word at index i calculate gap as words[i]. offset minus (words[i-1].offset plus words[i-1].duration), if gap > 500 increment pauseCount
+10. Store transcript.confidence in variable averageConfidence
+11. Create speechAnalysis object with properties: speechRate, fillerWordCount, pauseCount, averageConfidence, generatedAt set to new Date()
+12. Call logger.info with message Speech analysis complete and context object containing speechId, correlationId, speechRate formatted to 1 decimal place, fillerWordCount, pauseCount, averageConfidence formatted to 2 decimal places
+13. Return speechAnalysis object
+
+**Required Method: generateAIFeedback(speech: ISpeech, correlationId: string): Promise<IAIFeedback>**
+
+Purpose: Stage 3 implementation - AI feedback generation via Azure OpenAI GPT-4.  Passes calculated metrics from speechAnalysis to OpenAI for context.  Generates all scoring fields and text feedback in single API call.
+
+The plan must implement this logic:
+1. Check if speech.audioMetadata is null: If null throw new Error with message AudioMetadata not found
+2. Check if speech. transcript is null: If null throw new Error with message Transcript not found for feedback
+3. Check if speech.speechAnalysis is null: If null throw new Error with message SpeechAnalysis not found for feedback
+4. Store speech.audioMetadata in variable audioMetadata
+5. Store speech.transcript in variable transcript
+6. Store speech.speechAnalysis in variable speechAnalysis
+7. Call logger.info with message Starting AI feedback generation and context object containing speechId from speech.id, correlationId
+8. Build systemPrompt as multi-line string: You are an expert speech coach providing detailed actionable feedback on presentations. Analyze the transcript and calculated metrics then provide structured JSON feedback that will help the speaker improve their public speaking skills. Be specific, balanced, and actionable in your assessment.
+9. Build userPrompt as multi-line template string containing:
+   - Header: Analyze this speech and provide comprehensive feedback. 
+   - Transcript section with label **Transcript:** followed by transcript.text
+   - Calculated Metrics section with label **Calculated Metrics (use these in your assessment):** followed by bullet list: Duration: audioMetadata.duration seconds (calculate and display rounded minutes), Word count: transcript.wordCount words, Speech rate: speechAnalysis.speechRate formatted to 1 decimal wpm with note (ideal 120-160 wpm), Filler words: speechAnalysis.fillerWordCount occurrences, Significant pauses: speechAnalysis.pauseCount, Transcription confidence: speechAnalysis.averageConfidence formatted as percentage (proxy for clarity)
+   - Required JSON Response Format section with example JSON structure containing fields: overallScore number 0-10 composite assessment, pacingScore number 0-10 based on speech rate and pauses, toneScore number 0-10 inferred from language energy and engagement, clarityScore number 0-10 considering confidence score and logical coherence, sentimentScore number -1 to 1 overall emotional tone, languageComplexity number 0-10 vocabulary sophistication, comments string 2-3 paragraphs 150-300 words referencing specific transcript parts, strengths array of 3-5 strings with specific examples, improvements array of 3-5 strings with specific examples, recommendations array of 3-5 actionable steps
+   - Scoring Guidelines section with detailed rubrics for each score: pacingScore (9-10 excellent variation natural pauses engaging rhythm, 7-8 good pacing minor improvements, 5-6 some issues too fast or slow, 0-4 significant problems affecting comprehension), toneScore (9-10 highly engaging varied language strong energy, 7-8 good engagement more variety needed, 5-6 somewhat monotone inconsistent energy, 0-4 flat delivery disengaged language), clarityScore (9-10 crystal clear well-structured logical flow, 7-8 clear minor organizational issues, 5-6 some confusing sections weak structure, 0-4 difficult to follow poor coherence), sentimentScore (+0.5 to +1.0 very positive optimistic enthusiastic, 0 to +0.5 mildly positive or neutral, -0.5 to 0 mildly negative or critical, -1.0 to -0.5 very negative pessimistic), languageComplexity (9-10 sophisticated vocabulary complex sentence structures, 7-8 above-average language some advanced terms, 5-6 moderate complexity conversational, 0-4 simple vocabulary basic sentences)
+   - Instructions section: Be specific by referencing actual phrases or sections from the transcript, Be balanced by highlighting both strengths and areas for growth, Be actionable by providing concrete steps not vague advice, Consider context where speech length and purpose should inform feedback
+10. Call azureOpenAIService.chat. completions. create with parameters object containing: model set to string gpt-4-turbo, messages array containing object with role string system and content systemPrompt followed by object with role string user and content userPrompt, response_format object with type set to string json_object to force valid JSON response, temperature set to number 0.7, max_tokens set to number 2000
+11. Store API response in variable response
+12. Parse response. choices[0].message.content as JSON using JSON.parse, store in variable feedbackData
+13.  Validate feedbackData structure: Check that feedbackData is object, check required fields exist (overallScore, pacingScore, toneScore, clarityScore, sentimentScore, languageComplexity, comments, strengths array, improvements array, recommendations array), if any missing throw new Error with message Invalid feedback structure from AI
+14.  Validate score ranges: Check overallScore pacingScore toneScore clarityScore languageComplexity are all >= 0 and <= 10, check sentimentScore >= -1 and <= 1, if any out of range throw new Error with message Invalid score ranges from AI
+15.  Validate array lengths: Check strengths array length >= 3 and <= 5, check improvements array length >= 3 and <= 5, check recommendations array length >= 3 and <= 5, if invalid throw new Error with message Invalid feedback array lengths
+16. Create aiFeedback object with properties: id set to generated UUID v4, speechId set to speech.id, feedbackType set to string AI, overallScore from feedbackData.overallScore, pacingScore from feedbackData. pacingScore, toneScore from feedbackData.toneScore, clarityScore from feedbackData. clarityScore, sentimentScore from feedbackData.sentimentScore, languageComplexity from feedbackData.languageComplexity, comments from feedbackData.comments, strengths from feedbackData.strengths array, improvements from feedbackData.improvements array, recommendations from feedbackData. recommendations array, modelVersion from response.model, createdAt set to new Date(), updatedAt set to new Date()
+17. Call AIFeedback.create with aiFeedback object, await promise, store result in variable savedFeedback
+18. Call logger.info with message Feedback generation complete and context object containing speechId, correlationId, overallScore from savedFeedback.overallScore, modelVersion from savedFeedback.modelVersion
+19. Return savedFeedback document
+20. Wrap entire method in try-catch block: If error is JSON parse error or validation error, call logger.error with message Invalid AI response and context containing speechId, correlationId, error message, rawResponse from response content if available, then throw new Error with message Invalid feedback structure from AI for retry handling
+
+### AzureStorageService (services/azureStorageService.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Azure Blob Storage operations for audio file upload, SAS URL generation for secure playback, and deletion during permanent speech removal.
+
+**Dependencies**: @azure/storage-blob SDK, logger utility, environment variables for connection string and container name
+
+**Required Method: uploadAudio(file: Express.Multer.File, correlationId: string): Promise<{blobName: string, url: string, uploadedAt: Date}>**
+
+Purpose: Upload audio file buffer to Azure Blob Storage container with unique blob name and content type.
+
+The plan must implement this logic:
+1. Generate unique blob name by concatenating: prefix speech-, current timestamp Date.now(), hyphen, random string from crypto.randomBytes(8). toString('hex'), file extension extracted from file.originalname using path.extname or default to .webm if no extension
+2. Call BlobServiceClient.fromConnectionString with connection string from environment variable AZURE_STORAGE_CONNECTION_STRING
+3. Call blobServiceClient.getContainerClient with container name from environment variable AZURE_STORAGE_CONTAINER_NAME, store in variable containerClient
+4. Call containerClient.getBlockBlobClient with generated blobName, store in variable blockBlobClient
+5. Call blockBlobClient.uploadData passing file. buffer with options object containing blobHTTPHeaders nested object with blobContentType set to file.mimetype
+6. Call logger.info with message Audio uploaded to blob storage and context containing blobName, fileSize from file.size, correlationId
+7. Return object with properties: blobName, url from blockBlobClient. url, uploadedAt set to new Date()
+
+**Required Method: generateSasUrl(blobName: string, ttlSeconds: number = 600, correlationId: string): Promise<string>**
+
+Purpose: Generate short-lived SAS URL for secure audio playback per FR-157 to FR-161.  Default 10 minute expiration.  Returns full blob URL with SAS token query parameters.
+
+The plan must implement this logic:
+1. Call BlobServiceClient.fromConnectionString with connection string from environment variable
+2. Call blobServiceClient. getContainerClient with container name from environment variable, store in variable containerClient
+3.  Call containerClient.getBlobClient with blobName parameter, store in variable blobClient
+4. Calculate expiresOn timestamp by creating new Date with time set to Date.now() plus ttlSeconds multiplied by 1000 to convert seconds to milliseconds
+5. Call generateBlobSASQueryParameters function from @azure/storage-blob with parameters object containing: containerName from environment variable, blobName from parameter, permissions set to BlobSASPermissions with read permission only, expiresOn calculated timestamp, credential created from StorageSharedKeyCredential using account name and account key from environment variables
+6. Store SAS token query string in variable sasToken
+7.  Construct full SAS URL by concatenating blobClient.url with question mark and sasToken
+8. Call logger.info with message SAS URL generated and context containing blobName, correlationId, expiresOn formatted as ISO string, ttlSeconds
+9. Return constructed SAS URL string
+
+**Required Method: deleteAudio(blobName: string, correlationId: string): Promise<void>**
+
+Purpose: Permanently delete audio file from Azure Blob Storage during permanent speech deletion cascade.
+
+The plan must implement this logic:
+1. Call BlobServiceClient.fromConnectionString with connection string from environment variable
+2. Call blobServiceClient.getContainerClient with container name from environment variable, store in variable containerClient
+3. Call containerClient.getBlobClient with blobName parameter, store in variable blobClient
+4. Call blobClient.deleteIfExists() and await promise
+5. Call logger. info with message Audio blob deleted and context containing blobName, correlationId
+
+### AzureSTTService (services/azureSTTService.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Azure Cognitive Services Speech-to-Text API wrapper for audio transcription with word-level timestamps. 
+
+**Dependencies**: @azure/cognitiveservices-speech-sdk, logger utility, environment variables for subscription key and region
+
+**Required Method: transcribe(audioUrl: string, options: {language: string, enableWordLevelTimestamps: boolean, correlationId: string}): Promise<{text: string, words: Array<{word: string, offset: number, duration: number}>, confidence: number, language: string}>**
+
+Purpose: Transcribe audio file using Azure STT batch transcription API with word-level timestamps for pause analysis.
+
+The plan must implement this logic:
+1. Import SpeechConfig SpeechRecognizer AudioConfig from @azure/cognitiveservices-speech-sdk
+2. Call SpeechConfig.fromSubscription with subscription key from environment variable AZURE_STT_KEY and region from environment variable AZURE_STT_REGION, store in variable speechConfig
+3.  Set speechConfig.speechRecognitionLanguage to options.language or default en-US
+4. Set speechConfig.outputFormat to SpeechOutputFormat. Detailed to get word-level timestamps and confidence scores
+5. Call AudioConfig.fromWavFileInput with audioUrl parameter (note: may need to download blob temporarily or use streaming), store in variable audioConfig
+6.  Create new SpeechRecognizer with speechConfig and audioConfig, store in variable recognizer
+7. Initialize empty array for text segments, empty array for words, totalConfidence to 0, segmentCount to 0
+8. Set up recognizer.recognized event handler: On event append event. result. text to segments array, append event.result.NBest[0].Words to words array with word text offset duration properties, add event.result.NBest[0].Confidence to totalConfidence, increment segmentCount
+9. Set up recognizer.canceled event handler: On event with error reason log error and reject promise with error message from event.errorDetails
+10. Call recognizer. startContinuousRecognitionAsync() to begin transcription
+11. Wait for sessionStopped event using Promise that resolves when event fires
+12. Call recognizer.stopContinuousRecognitionAsync() to clean up
+13. Calculate averageConfidence by dividing totalConfidence by segmentCount or default to 0 if segmentCount is 0
+14. Join text segments array with space separator to create full transcript text
+15. Return object with properties: text from joined segments, words from combined words array, confidence from calculated average, language from options.language
+16.  Wrap in try-catch block: On error call logger.error with message Azure STT transcription failed and context containing correlationId, error message, then throw new Error with message Transcription failed
+
+### AzureOpenAIService (services/azureOpenAIService.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Azure OpenAI GPT-4 API wrapper for feedback generation with structured JSON output.
+
+**Dependencies**: @azure/openai SDK, logger utility, environment variables for endpoint and API key
+
+**Required Method: chat.completions.create(params: {model: string, messages: Array<{role: string, content: string}>, response_format: object, temperature: number, max_tokens: number}): Promise<ChatCompletion>**
+
+Purpose: Call Azure OpenAI chat completions API with GPT-4 model and return structured response.
+
+The plan must implement this logic:
+1. Import OpenAIClient from @azure/openai
+2. Create new OpenAIClient with endpoint from environment variable AZURE_OPENAI_ENDPOINT and AzureKeyCredential with API key from environment variable AZURE_OPENAI_KEY
+3. Call client.getChatCompletions with model name from params.model, messages array from params.messages, options object containing response_format from params, temperature from params, max_tokens from params
+4.  Await promise and store result in variable completion
+5. Return completion object
+6. Wrap in try-catch block: On error log error message with context, then throw new Error with message OpenAI API call failed
+
+### NotificationService (services/notificationService.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Send email and in-app notifications when feedback is ready.
+
+**Dependencies**: nodemailer for email, logger utility
+
+**Required Method: notifyFeedbackReady(userId: string, speechId: string): Promise<void>**
+
+Purpose: Notify user that AI feedback is ready for viewing via email and in-app notification.
+
+The plan must implement this logic:
+1. Call User.findOne with filter userId equals userId parameter, store in variable user
+2. If user is null: Log warning and return early without throwing error
+3. If user. emailNotificationsEnabled is true: Build email subject as Your speech feedback is ready, build email body HTML with user name and link to view feedback at /speeches/{speechId}, call this. sendEmail passing user.email subject body
+4. Create in-app notification record (future implementation, log for now)
+5. Call logger. info with message Notification sent and context containing userId, speechId
+6.  Wrap in try-catch block: On error log error but do not throw (notifications are non-critical)
+
+**Required Method: sendEmail(to: string, subject: string, html: string): Promise<void>**
+
+Purpose: Send email using nodemailer SMTP transport.
+
+The plan must implement this logic:
+1. Create nodemailer transporter with SMTP configuration from environment variables
+2.  Call transporter.sendMail with object containing: from environment variable EMAIL_FROM, to parameter, subject parameter, html parameter
+3.  Await promise
+4.  Wrap in try-catch: On error log error message with context containing recipient to and subject
+
+## Required API Endpoints Specification
+
+### Speech API (backend/src/routes/speeches.ts) - REQUIRED IMPLEMENTATION
+
+**Base Path**: /api/speeches
+
+**Authentication Requirements**: All endpoints require authentication via JWT token in Authorization header: Bearer {token}.  All endpoints require Speaker role authorization.
+
+**Required Endpoint: POST /api/speeches/upload**
+
+Purpose: Upload audio file and enqueue for async processing.  Implements UC-1 Record Speech steps 5-6.  Returns immediately with 201 status after enqueueing job without blocking.
+
+Authentication: Required, Speaker role
+
+Request Body: multipart/form-data with fields: audio file (required, max 100MB, formats MP3 WAV M4A OGG WEBM), title string (required, max 200 chars), description string (optional, max 1000 chars)
+
+Validation Requirements: Check file exists, check file size <= 100MB per FR-011, check file format in allowed list, extract duration from audio metadata and validate >= 10 seconds and <= user. recordingMaxMinutes * 60 seconds per FR-012, check title not empty and <= 200 chars, check description <= 1000 chars if provided
+
+The plan must implement this pseudocode:
+1. Extract file from req.file multer field
+2. Extract title and description from req.body
+3.  Validate file existence: If file is undefined throw 400 error Audio file required
+4. Validate file size: If file. size > 104857600 throw 400 error File size exceeds 100MB limit
+5. Validate file format: Extract extension from file.originalname, if extension not in [. mp3, .wav, .m4a, .ogg, . webm] throw 400 error Unsupported audio format
+6. Extract audio duration using audio metadata library (e.g.  music-metadata), if extraction fails throw 400 error Unable to read audio metadata
+7. Validate duration minimum: If duration < 10 throw 400 error Audio must be at least 10 seconds per FR-012
+8. Fetch user. recordingMaxMinutes from User collection using req.user.userId
+9. Validate duration maximum: If duration > user.recordingMaxMinutes * 60 throw 400 error Audio exceeds maximum duration limit
+10. Validate title: If title is empty or length > 200 throw 400 error Title required and must be <= 200 characters
+11. Validate description: If description provided and length > 1000 throw 400 error Description must be <= 1000 characters
+12. Generate UUID v4 for speechId
+13. Call azureStorageService.uploadAudio passing file and correlationId, await promise, store result containing blobName url uploadedAt
+14. Create audioMetadata object with properties: filePath set to blobName, format extracted from file extension uppercase, fileSize from file.size, duration from extracted metadata, sampleRate from extracted metadata if available, uploadedAt from result
+15. Create Speech document by calling Speech.create with object: id set to generated speechId, userId from req.user.userId, title from request, description from request or null, recordDate set to new Date(), status set to uploaded, audioMetadata set to audioMetadata object, transcript set to null, speechAnalysis set to null, isDeleted set to false, lastStageTimestamps. uploaded set to new Date(), createdAt and updatedAt set to new Date()
+16. Call queueService.enqueue passing speechId, userId from req.user.userId, correlationId from req.correlationId, await promise
+17. Call logger.info with message Speech uploaded and enqueued and context containing speechId, userId, correlationId, fileSize, duration
+18. Return response with status 201 and JSON body containing: speechId, status: uploaded, message: Speech uploaded successfully and queued for processing
+
+Response: 201 Created with JSON object containing speechId string, status string uploaded, message string
+
+Error Responses: 400 Bad Request for validation errors, 401 Unauthorized if not authenticated, 403 Forbidden if not Speaker role, 500 Internal Server Error for storage or database failures
+
+**Required Endpoint: GET /api/speeches/:id**
+
+Purpose: Get speech details with embedded audioMetadata transcript speechAnalysis.  Used by frontend to display speech details and progressive disclosure of metrics.  Implements UC-1 step 7 and UC-2 step 3.
+
+Authentication: Required, Speaker role
+
+Path Parameters: id string (Speech. id UUID)
+
+Authorization: Verify req.user.userId matches Speech.userId to ensure users can only access their own speeches
+
+The plan must implement this pseudocode:
+1. Extract id parameter from req.params. id
+2. Call Speech.findOne with filter object containing id equals id parameter and isDeleted equals false, await promise, store in variable speech
+3. If speech is null: Return 404 error Speech not found
+4. If speech. userId not equals req.user.userId: Return 403 error Forbidden - not authorized to access this speech
+5. Build response object containing: id from speech.id, userId from speech.userId, title from speech.title, description from speech.description, recordDate from speech.recordDate, status from speech.status, audioMetadata from speech.audioMetadata or null, transcript from speech.transcript or null, speechAnalysis from speech. speechAnalysis or null, lastStageTimestamps from speech.lastStageTimestamps, createdAt from speech.createdAt, updatedAt from speech.updatedAt
+6. Return response with status 200 and JSON body with constructed speech object
+
+Response: 200 OK with JSON object containing all Speech fields with embedded audioMetadata transcript speechAnalysis objects (null if not ready yet)
+
+Error Responses: 404 Not Found if speech does not exist or isDeleted true, 403 Forbidden if user does not own speech, 401 Unauthorized if not authenticated
+
+**Required Endpoint: GET /api/speeches/:id/status**
+
+Purpose: Get current processing status and timestamps for polling. Frontend calls this every 10 seconds to update UI.  Lightweight endpoint returning only status and timestamps.
+
+Authentication: Required, Speaker role
+
+Path Parameters: id string (Speech.id UUID)
+
+Authorization: Verify req.user.userId matches Speech.userId
+
+The plan must implement this pseudocode:
+1. Extract id parameter from req.params.id
+2. Call Speech.findOne with filter object containing id equals id parameter and isDeleted equals false, select only fields id userId status lastStageTimestamps updatedAt, await promise
+3. If speech is null: Return 404 error Speech not found
+4. If speech.userId not equals req.user.userId: Return 403 error Forbidden
+5. Build response object containing: id from speech. id, status from speech.status, lastStageTimestamps from speech.lastStageTimestamps, updatedAt from speech.updatedAt
+6. Return response with status 200 and JSON body with status object
+
+Response: 200 OK with JSON object containing id, status, lastStageTimestamps, updatedAt
+
+Error Responses: 404 Not Found, 403 Forbidden, 401 Unauthorized
+
+**Required Endpoint: GET /api/speeches/:id/audio-url**
+
+Purpose: Generate short-lived SAS URL for secure audio playback per FR-157 to FR-161. Returns URL valid for 10 minutes.  Frontend calls this when user clicks play button.
+
+Authentication: Required, Speaker role
+
+Path Parameters: id string (Speech.id UUID)
+
+Query Parameters: ttl number optional (time-to-live in seconds, default 600, max 3600)
+
+Authorization: Verify req.user.userId matches Speech.userId
+
+The plan must implement this pseudocode:
+1. Extract id parameter from req.params.id
+2. Extract ttl from req.query.ttl and parse as integer or default to 600, validate ttl <= 3600
+3. Call Speech.findOne with filter object containing id equals id parameter and isDeleted equals false, await promise
+4. If speech is null: Return 404 error Speech not found
+5. If speech.userId not equals req.user.userId: Return 403 error Forbidden
+6.  If speech.audioMetadata is null: Return 404 error Audio not available
+7. Call azureStorageService.generateSasUrl passing speech.audioMetadata.filePath, ttl, req.correlationId, await promise, store result in variable sasUrl
+8. Return response with status 200 and JSON body containing: url from sasUrl, expiresIn from ttl
+
+Response: 200 OK with JSON object containing url string (full SAS URL), expiresIn number (seconds)
+
+Error Responses: 404 Not Found if speech or audio not found, 403 Forbidden, 401 Unauthorized
+
+**Required Endpoint: PATCH /api/speeches/:id**
+
+Purpose: Update speech title or description. Allows users to edit metadata after upload. 
+
+Authentication: Required, Speaker role
+
+Path Parameters: id string (Speech. id UUID)
+
+Request Body: JSON object with optional fields: title string (max 200 chars), description string (max 1000 chars)
+
+Authorization: Verify req. user.userId matches Speech.userId
+
+Validation: If title provided check not empty and <= 200 chars, if description provided check <= 1000 chars
+
+The plan must implement this pseudocode:
+1. Extract id parameter from req. params.id
+2. Extract title and description from req.body
+3.  Validate title if provided: If title empty or length > 200 throw 400 error Invalid title
+4. Validate description if provided: If description length > 1000 throw 400 error Invalid description
+5. Build update object with only provided fields
+6. Call Speech.findOneAndUpdate with filter object containing id equals id parameter and userId equals req.user.userId and isDeleted equals false, update object with $set operator and constructed update object plus updatedAt set to new Date(), options with new true to return updated document, await promise
+7. If result is null: Return 404 error Speech not found or forbidden
+8. Return response with status 200 and JSON body containing updated speech object
+
+Response: 200 OK with updated Speech object
+
+Error Responses: 400 Bad Request for validation errors, 404 Not Found, 403 Forbidden, 401 Unauthorized
+
+**Required Endpoint: DELETE /api/speeches/:id**
+
+Purpose: Soft delete or permanent delete speech. Query parameter permanent controls behavior.  Soft delete marks isDeleted true and schedules permanent deletion per user.dataRetentionDays.  Permanent delete cascades to all related data.
+
+Authentication: Required, Speaker role
+
+Path Parameters: id string (Speech.id UUID)
+
+Query Parameters: permanent boolean optional (default false, if true performs permanent delete)
+
+Authorization: Verify req.user.userId matches Speech. userId
+
+The plan must implement this pseudocode for soft delete (permanent false):
+1. Extract id from req.params.id
+2.  Extract permanent from req.query.permanent and parse as boolean, default false
+3. Call Speech.findOne with filter id equals id parameter and userId equals req.user.userId and isDeleted equals false
+4. If speech is null: Return 404 error Speech not found
+5. If permanent is false (soft delete): Fetch user.dataRetentionDays from User collection, calculate retainedUntil as new Date plus dataRetentionDays days, set speech.isDeleted to true, set speech.deletedAt to new Date(), set speech.retainedUntil to calculated date, call speech.save(), return 200 with message Speech marked for deletion
+6. If permanent is true: Begin transaction, call ProcessingJob.deleteOne with speechId filter, if speech.audioMetadata exists call azureStorageService.deleteAudio with filePath and correlationId, call Feedback.deleteMany with speechId filter to delete all feedback types AI and Evaluator, set speech.audioMetadata to null, set speech. transcript to null, set speech.speechAnalysis to null, call speech.delete() or Speech.deleteOne with id filter, commit transaction, return 200 with message Speech permanently deleted
+
+Response: 200 OK with JSON object containing message string
+
+Error Responses: 404 Not Found, 403 Forbidden, 401 Unauthorized, 500 Internal Server Error if deletion cascade fails
+
+**Required Endpoint: POST /api/speeches/:id/restore**
+
+Purpose: Restore soft-deleted speech before permanent deletion occurs. Only works if speech. isDeleted is true and current date is before speech.retainedUntil. 
+
+Authentication: Required, Speaker role
+
+Path Parameters: id string (Speech. id UUID)
+
+Authorization: Verify req.user.userId matches Speech.userId
+
+The plan must implement this pseudocode:
+1. Extract id from req.params. id
+2. Call Speech.findOne with filter id equals id parameter and userId equals req.user.userId and isDeleted equals true
+3. If speech is null: Return 404 error Deleted speech not found
+4. Check if new Date() > speech.retainedUntil: If expired return 400 error Speech retention period expired, cannot restore
+5. Set speech.isDeleted to false, set speech.deletedAt to null, set speech.retainedUntil to null, set speech.updatedAt to new Date(), call speech.save()
+6. Return response with status 200 and JSON body containing restored speech object and message Speech restored successfully
+
+Response: 200 OK with restored Speech object
+
+Error Responses: 400 Bad Request if retention period expired, 404 Not Found, 403 Forbidden, 401 Unauthorized
+
+**Required Endpoint: POST /api/speeches/:id/retry**
+
+Purpose: Retry failed processing job.  Only works if Speech. status indicates failure or if ProcessingJob.status is failed.  Creates new pending job. 
+
+Authentication: Required, Speaker role
+
+Path Parameters: id string (Speech. id UUID)
+
+Authorization: Verify req.user.userId matches Speech. userId
+
+The plan must implement this pseudocode:
+1. Extract id from req.params.id
+2. Call Speech.findOne with filter id equals id parameter and userId equals req.user.userId and isDeleted equals false
+3. If speech is null: Return 404 error Speech not found
+4. Call ProcessingJob.findOne with filter speechId equals id parameter
+5. If job exists and job. status not equals failed: Return 400 error Cannot retry, job is not in failed state
+6. If job exists and status is failed: Delete existing failed job by calling ProcessingJob.deleteOne with _id filter
+7. Reset speech.status to uploaded, clear speech.lastAttempt by setting to empty object, set speech.updatedAt to new Date(), call speech.save()
+8. Call queueService.enqueue passing speech.id, speech.userId, req.correlationId, await promise
+9. Call logger.info with message Speech retry enqueued and context containing speechId, userId, correlationId
+10. Return response with status 200 and JSON body containing message Speech retry initiated successfully, speechId
+
+Response: 200 OK with JSON object containing message string, speechId string
+
+Error Responses: 400 Bad Request if job not in failed state, 404 Not Found, 403 Forbidden, 401 Unauthorized
+
+**Required Endpoint: GET /api/speeches**
+
+Purpose: List all speeches for authenticated user with pagination and filtering. Excludes soft-deleted speeches by default.  Used by Dashboard page.
+
+Authentication: Required, Speaker role
+
+Query Parameters: page number (default 1, min 1), limit number (default 20, min 1 max 100), status string optional (filter by status enum value), includeDeleted boolean (default false, if true includes soft-deleted speeches)
+
+The plan must implement this pseudocode:
+1. Extract query parameters: page from req.query.page parse as integer default 1, limit from req.query.limit parse as integer default 20 max 100, status from req. query.status, includeDeleted from req.query.includeDeleted parse as boolean default false
+2. Build filter object: userId equals req.user.userId
+3. If includeDeleted is false: Add isDeleted equals false to filter
+4. If status parameter provided and is valid enum value: Add status equals status parameter to filter
+5. Calculate skip as (page minus 1) multiplied by limit
+6. Call Speech.find with filter object, sort by createdAt descending, skip by calculated skip, limit by limit parameter, select fields excluding large embedded documents (exclude transcript.  text), await promise, store in variable speeches
+7. Call Speech.countDocuments with same filter object, await promise, store in variable totalCount
+8. Calculate totalPages as Math.ceil(totalCount divided by limit)
+9. Build response object containing: speeches array, pagination object with page, limit, totalCount, totalPages
+10. Return response with status 200 and JSON body with constructed object
+
+Response: 200 OK with JSON object containing speeches array and pagination object
+
+Error Responses: 400 Bad Request for invalid query parameters, 401 Unauthorized
+
+### Feedback API (backend/src/routes/feedback.ts) - REQUIRED IMPLEMENTATION
+
+**Base Path**: /api/speeches/:speechId/feedback
+
+**Authentication Requirements**: All endpoints require authentication via JWT token and Speaker role authorization. 
+
+**Required Endpoint: GET /api/speeches/:speechId/feedback**
+
+Purpose: Get AIFeedback for speech from separate feedback collection. Returns null if feedback not ready yet per SC-024.  Used by RecordingDetail page to display feedback panel.  Implements UC-2 step 4.
+
+Authentication: Required, Speaker role
+
+Path Parameters: speechId string (Speech.  id UUID)
+
+Authorization: Verify user owns the speech by checking Speech.userId equals req.user.userId
+
+The plan must implement this pseudocode:
+1. Extract speechId from req.params.speechId
+2. Call Speech.findOne with filter id equals speechId and userId equals req.user.userId and isDeleted equals false, select only id and userId fields, await promise
+3.   If speech is null: Return 404 error Speech not found or forbidden
+4. Call Feedback.findOne with filter speechId equals speechId and feedbackType equals AI, await promise, store in variable feedback
+5. If feedback is null: Return response with status 200 and JSON body containing feedback: null, message: Feedback not ready yet per SC-024
+6. If feedback exists: Build response object containing all feedback fields (id, speechId, feedbackType, overallScore, pacingScore, toneScore, clarityScore, sentimentScore, languageComplexity, comments, strengths, improvements, recommendations, modelVersion if AIFeedback, createdAt, updatedAt)
+7. Return response with status 200 and JSON body containing feedback object
+
+Response: 200 OK with JSON object containing feedback object or feedback null if not ready
+
+Error Responses: 404 Not Found if speech not found, 403 Forbidden if user does not own speech, 401 Unauthorized
+
+## Required Background Worker Implementation
+
+### ProcessingWorker (backend/src/workers/processingWorker.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Long-running background process that continuously polls ProcessingJob collection for pending jobs and executes speech processing pipeline.  Runs independently from Express API server as separate Node.js process.
+
+**Architecture**: Single Node.js process that runs infinite loop with polling interval.   Uses queueService.  claimNextJob for atomic job claiming to prevent race conditions if multiple worker instances deployed.
+
+**Process Entry Point**: Create separate npm script worker in package.json that runs ts-node src/workers/processingWorker. ts
+
+The plan must implement this pseudocode:
+1. Import dependencies: queueService, speechProcessingService, logger, mongoose connection
+2. Define POLL_INTERVAL constant as 5000 milliseconds (5 seconds between polls)
+3. Define main async function processJobs that runs infinite loop
+4. Inside loop: Try block begin
+5. Call queueService.claimNextJob(), await promise, store result in variable job
+6. If job is null (no pending jobs): Log debug message No pending jobs, sleep for POLL_INTERVAL using await new Promise resolve setTimeout, continue to next iteration
+7. If job exists: Log info message Processing job with context jobId, speechId, attempt, correlationId
+8. Try block for processing: Call speechProcessingService.processSpeech passing job.speechId and job.correlationId, await promise
+9. On success: Call queueService.completeJob passing job._id and job.correlationId, await promise
+10.   Catch block for processing errors: Call queueService.failJob passing job._id, caught error object, job.correlationId, await promise, log error with context
+11. After processing (success or failure): Continue to next loop iteration immediately without sleeping to process next job
+12. Outer catch block for loop errors: Log fatal error with message Worker loop error and context, sleep for POLL_INTERVAL before retrying to prevent tight error loop
+13. Define shutdown handler function: On SIGTERM or SIGINT signal, log info message Worker shutting down gracefully, call mongoose.connection.close(), call process.exit(0)
+14. Register shutdown handlers: process.on('SIGTERM', shutdown), process.on('SIGINT', shutdown)
+15. Initialize worker: Connect to MongoDB by calling mongoose.connect with connection string from environment, await connection, log info message Worker started, call processJobs() to begin infinite loop
+16. Handle unhandled promise rejections: process.on('unhandledRejection', log fatal error and exit with code 1)
+
+**Deployment Requirements**: Run as separate container in Docker Compose with restart policy always.   Service name backend-worker with same image as backend-api but different command npm run worker.  
+
+**Scaling Requirements**: Can run multiple worker instances safely due to atomic job claiming via findOneAndUpdate.  MongoDB ensures only one worker claims each job.
+
+## Required Recovery Job Implementation
+
+### RecoveryJob (backend/src/jobs/recoveryJob.ts) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Recovery cron job that detects stuck jobs (worker crashed mid-processing) and re-enqueues them.  Runs every 5 minutes within backend-api container to detect jobs with status processing and updatedAt older than 15 minutes.
+
+**Architecture**: Scheduled task using node-cron library.   Runs in backend-api process, not separate container for simplicity.
+
+**Integration**: Import and start in backend/src/server.ts after Express server starts.
+
+The plan must implement this pseudocode:
+1. Import dependencies: node-cron, queueService, logger
+2. Define CRON_SCHEDULE constant as '*/5 * * * *' for every 5 minutes
+3.   Define STALE_THRESHOLD_MINUTES constant as 15 minutes
+4.   Define async function runRecovery
+5.  Inside function: Log info message Running recovery job scan
+6. Call queueService.findStuckJobs passing STALE_THRESHOLD_MINUTES, await promise, store result in variable stuckJobs
+7. If stuckJobs array is empty: Log info message No stuck jobs found and return
+8. Log warn message Found stuck jobs with count stuckJobs.length
+9. Loop through stuckJobs array: For each job call queueService.resetJob passing job._id and job.correlationId, await promise, log info message with jobId and speechId
+10. Log info message Recovery job complete with count of recovered jobs
+11.   Wrap function in try-catch: On error log error message Recovery job failed with error context
+12. Export function startRecoveryCron that calls cron.schedule with CRON_SCHEDULE and runRecovery function, returns cron task object for graceful shutdown
+13. In server.ts: After Express server starts listening, call startRecoveryCron(), store task reference, on SIGTERM stop cron task before closing server
+
+## Required Frontend Implementation
+
+### Design System Requirements
+
+The plan must implement these design system specifications:
+- Primary color: blue-600 (buttons, links, active states)
+- Secondary color: gray-600 (text, borders)
+- Success color: green-600 (feedback_ready status)
+- Warning color: yellow-600 (analyzing, generating_feedback status)
+- Error color: red-600 (failed status, error messages)
+- Background: gray-50 (page background), white (cards, panels)
+- Font: Inter from Google Fonts (configure in tailwind.config.js)
+- Border radius: rounded-lg (8px) for cards, rounded-md (6px) for buttons
+- Shadow: shadow-sm for cards, shadow-md for modals
+- Spacing: Use Tailwind default spacing scale (4px increments)
+
+### Component: Dashboard (frontend/src/pages/Dashboard.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Main landing page displaying list of user's speeches with status badges, search/filter, and action buttons.   Implements UC-1 step 7 and UC-2 step 1.
+
+**Layout Requirements**: Full width container with max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8
+
+**Required Elements**:
+- Header: h1 text-3xl font-bold text-gray-900 mb-8 with text My Speeches
+- Actions Row: Flex row justify-between items-center mb-6 with search input on left (w-96) and buttons on right (Record New and Upload File)
+- Grid: Grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 containing RecordingCard components
+- Empty State: If no speeches show EmptyState component with message No speeches yet and CTA buttons
+
+The plan must implement this logic:
+1. Use useState for speeches array, loading boolean, error string
+2. Use useState for searchQuery string, statusFilter string
+3. Use useEffect on mount: Call api.speeches.getSpeeches with query params, set loading true, await response, set speeches state, set loading false, catch errors set error state
+4. Handle search input change: Update searchQuery state, debounce 300ms, call filtered API
+5. Handle status filter change: Update statusFilter state, call filtered API
+6. Handle delete speech: Show confirmation modal, if confirmed call api.speeches.deleteSpeech with id, refresh speeches list
+7.   Render: NavBar at top, container with header, actions row (search input with icon, filter dropdown, Record button with microphone icon primary bg-blue-600, Upload button with upload icon secondary bg-gray-600), loading spinner if loading, error message if error, grid of RecordingCard components if speeches exist, EmptyState if no speeches
+
+### Component: RecordingCard (frontend/src/components/RecordingCard.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Card displaying single speech with title, date, duration, status badge, and actions. Clickable to navigate to detail page.
+
+**Props**: speech object containing id title recordDate status audioMetadata speechAnalysis, onDelete function callback
+
+**Styling Requirements**: Card with bg-white rounded-lg shadow-sm p-6 border border-gray-200 hover:shadow-md transition cursor-pointer
+
+**Layout Requirements**: Flex column gap-4
+
+**Required Elements**:
+- Header: Flex row justify-between items-start with title text-lg font-semibold text-gray-900 on left and StatusBadge on right
+- Metadata Row: Flex row gap-4 text-sm text-gray-600 with date icon and formatted date, duration icon and formatted duration if audioMetadata exists
+- Metrics Preview: If status is generating_feedback and speechAnalysis exists, show small badges with speechRate and fillerWordCount in gray-100 bg with text-xs
+- Actions Row: Flex row justify-end gap-2 with View button text-blue-600 hover:text-blue-700, Delete button text-red-600 hover:text-red-700
+
+The plan must implement this logic:
+1.   Import useNavigate from react-router-dom
+2.  Destructure props speech and onDelete
+3.  Handle card click: Call navigate with path /speeches/${speech.id}
+4.  Handle delete click: Call event.stopPropagation() to prevent navigation, call onDelete(speech.id)
+5. Format recordDate using formatDate utility
+6. Format duration using formatDuration utility if speech.audioMetadata exists
+7.   Render: Card div with onClick handler, header with title and StatusBadge, metadata row with date and duration, conditional metrics preview if speechAnalysis exists showing speechRate wpm and fillerWordCount filler words, actions row with View and Delete buttons with stopPropagation
+
+### Component: StatusBadge (frontend/src/components/StatusBadge.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Visual indicator of speech processing status with color coding and icon. 
+
+**Props**: status string enum value
+
+**Styling Requirements**: Inline-flex items-center px-2.  5 py-0.5 rounded-full text-xs font-medium with color based on status
+
+**Color Mapping Requirements**: 
+- staging: gray-100 text-gray-800
+- uploaded: gray-100 text-gray-800
+- transcribing: yellow-100 text-yellow-800 with spinner icon
+- analyzing: yellow-100 text-yellow-800 with spinner icon
+- generating_feedback: yellow-100 text-yellow-800 with spinner icon
+- feedback_ready: green-100 text-green-800 with checkmark icon
+- archived: gray-100 text-gray-600
+- failed: red-100 text-red-800 with x icon
+
+**Text Mapping Requirements**: 
+- staging: Staging
+- uploaded: Uploaded
+- transcribing: Transcribing...  
+- analyzing: Analyzing... 
+- generating_feedback: Generating Feedback...
+- feedback_ready: Ready
+- archived: Archived
+- failed: Failed
+
+The plan must implement this logic:
+1.   Define statusConfig object mapping status values to color classes and icon components
+2.  Get config for provided status prop or default to gray
+3.   Render: span with combined classes from config, icon component if exists, status text
+
+### Component: RecordingDetail (frontend/src/pages/RecordingDetail.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Detailed view of single speech with tabs for Feedback, Transcript, and Metrics. Shows audio player and full feedback when ready.  Implements UC-2 steps 2-5.
+
+**Layout Requirements**: Full width container max-w-7xl mx-auto px-4 py-8
+
+**Required Elements**:
+- Header: Breadcrumb navigation back to Dashboard, speech title h1 text-3xl font-bold, status badge, metadata row with date and duration
+- Audio Player: AudioPlayer component with SAS URL
+- Tabs: Tab navigation with Feedback (default), Transcript, Metrics using state for activeTab
+- Tab Content: Conditional render based on activeTab - FeedbackPanel for Feedback tab, TranscriptView for Transcript tab, MetricsGrid for Metrics tab
+
+**Polling Requirements**: Use usePolling custom hook to poll status every 10 seconds while status is not feedback_ready, updates speech state
+
+The plan must implement this logic:
+1.  Get speechId from useParams React Router hook
+2. Use useState for speech object, feedback object, loading boolean, error string, activeTab string default Feedback
+3. Use useEffect on mount: Call api.speeches.getSpeech with speechId, set loading true, await response set speech state, if speech.  status is feedback_ready call api.feedback.getFeedback with speechId set feedback state, set loading false, catch errors
+4. Use usePolling hook: Poll api.speeches.getSpeechStatus with speechId every 10 seconds, enabled if speech. status not equals feedback_ready, onUpdate callback updates speech state, if status changes to feedback_ready fetch feedback
+5. Handle tab change: Update activeTab state
+6. Handle audio play: Call api.speeches.getAudioUrl with speechId, get SAS URL, pass to AudioPlayer component
+7.   Render: Loading spinner if loading, error message if error, layout with breadcrumb, header with title status date duration, AudioPlayer component, tab navigation buttons (active tab bg-blue-50 text-blue-600 border-b-2 border-blue-600, inactive text-gray-600 hover:text-gray-900), tab content area with conditional render FeedbackPanel if activeTab Feedback and feedback exists else show message Feedback not ready yet, TranscriptView if activeTab Transcript and speech.  transcript exists, MetricsGrid if activeTab Metrics and speech. speechAnalysis exists
+
+### Component: FeedbackPanel (frontend/src/components/FeedbackPanel.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Display comprehensive AI feedback with scores, comments, strengths, improvements, recommendations in organized layout.
+
+**Props**: feedback object containing all AIFeedback fields
+
+**Layout Requirements**: Flex column gap-8
+
+**Required Sections**: 
+- Overall Score large display
+- Score Grid with 5 scores (pacing, tone, clarity, sentiment, complexity)
+- Comments section
+- Strengths section with green accent
+- Improvements section with yellow accent
+- Recommendations section with blue accent
+
+**Styling Requirements**: Each section in white bg rounded-lg p-6 shadow-sm
+
+The plan must implement this logic:
+1.   Destructure feedback prop
+2. Calculate score colors: Function scoreColor takes score returns green-600 if >7, yellow-600 if 5-7, else red-600
+3.  Format sentimentScore: Convert -1 to 1 range to percentage or label (Very Negative to Very Positive)
+4.   Render: Container div, overall score section with circular display and ring progress, score grid with 5 cards for pacingScore toneScore clarityScore sentimentScore languageComplexity each showing label value and colored bar, comments section with h2 heading and prose text, strengths section with h2 and ul list with green bullets, improvements section with h2 and ul list with yellow bullets, recommendations section with h2 and ul list with blue bullets, footer with model version and generated date
+
+### Component: MetricsGrid (frontend/src/components/MetricsGrid.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Display calculated SpeechAnalysis metrics in grid layout with visual indicators.
+
+**Props**: speechAnalysis object containing speechRate fillerWordCount pauseCount averageConfidence
+
+**Layout Requirements**: Grid grid-cols-2 md:grid-cols-4 gap-6
+
+**Metric Cards Requirements**: 
+- Speech Rate: gauge icon, wpm unit, green if 120-160, yellow if 100-120 or 160-180, red otherwise
+- Filler Words: alert icon, count, green if <10, yellow if 10-20, red if >20
+- Pauses: clock icon, count
+- Confidence: shield icon, percentage
+
+The plan must implement this logic:
+1.  Destructure speechAnalysis prop
+2. Define helper function getScoreColor that takes value and thresholds returns color class
+3. Calculate colors for each metric based on ideal ranges
+4.  Render: Grid container, four metric cards each with icon component at top, label text, large value with conditional color, small description text with interpretation (Excellent, Good, Needs Improvement)
+
+### Component: TranscriptView (frontend/src/components/TranscriptView.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Display full transcript text with word count and confidence score.
+
+**Props**: transcript object containing text wordCount confidence
+
+**Layout Requirements**: White bg rounded-lg p-6 shadow-sm
+
+**Required Elements**:
+- Header: Flex row justify-between with Transcript h2 and metadata (word count, confidence percentage)
+- Content: Transcript text in prose max-w-none with text-gray-800 leading-relaxed whitespace-pre-wrap, max height with overflow-y-auto
+
+The plan must implement this logic:
+1. Destructure transcript prop
+2. Format confidence as percentage with 1 decimal place
+3.  Render: Container div, header with title and metadata row showing wordCount words and confidence %, divider, scrollable content area with transcript.  text
+
+### Component: AudioPlayer (frontend/src/components/AudioPlayer.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Custom audio player with play/pause, progress bar, current time, total duration, volume control.
+
+**Props**: audioUrl string (SAS URL from API)
+
+**State Requirements**: playing boolean, currentTime number, duration number, volume number
+
+**Styling Requirements**: White bg rounded-lg p-4 shadow-sm, flex row items-center gap-4
+
+**Required Controls**: 
+- Play/pause button circle bg-blue-600 with icon
+- Progress bar flex-1 with slider
+- Time display text-sm text-gray-600 showing current/total
+- Volume button with slider
+
+The plan must implement this logic:
+1. Use useRef for audio element
+2. Use useState for playing currentTime duration volume
+3. Use useEffect: Create audio element with audioUrl src, attach event listeners for timeupdate durationchange ended, cleanup on unmount
+4. Handle play/pause: Toggle playing state, call audio.play() or audio.pause()
+5. Handle progress change: Seek audio by setting audio.currentTime
+6. Handle volume change: Set audio.volume
+7. Format time using formatDuration utility
+8.   Render: Container div, play/pause button with icon, progress bar input range with value currentTime max duration, time display formatted, volume button and slider
+
+### Component: RecordingModal (frontend/src/components/RecordingModal.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Modal for browser audio recording with live waveform, timer, and controls.  Implements UC-1 steps 1-4.
+
+**Props**: isOpen boolean, onClose function, onSave function callback with blob
+
+**State Requirements**: recording boolean, paused boolean, audioBlob Blob, duration number, stream MediaStream
+
+**Styling Requirements**: Fixed overlay bg-black bg-opacity-50, centered modal bg-white rounded-lg shadow-xl max-w-2xl p-6
+
+**Layout Requirements**: 
+- Header with title and close button
+- Waveform visualization canvas
+- Timer display text-4xl font-bold
+- Controls row with Start/Pause/Resume/Stop buttons
+- Preview audio player if audioBlob exists
+- Footer with Cancel and Save buttons
+
+**Recording Logic Requirements**: Use useRecorder custom hook for MediaRecorder API, live waveform using Web Audio API, enforce maxDuration from user settings
+
+The plan must implement this logic:
+1.   Use useRecorder hook with options maxDuration from user settings, onDataAvailable callback stores chunks, onStop callback creates audioBlob from chunks
+2.  Use useState for duration counter, increment every second while recording
+3. Use useEffect: If duration >= maxDuration auto-stop recording
+4. Handle start: Call recorder.start(), set recording true
+5. Handle pause: Call recorder.  pause(), set paused true
+6. Handle resume: Call recorder.resume(), set paused false
+7. Handle stop: Call recorder.stop(), set recording false, create blob from chunks
+8. Handle save: Validate audioBlob exists and duration >= 10 seconds, call onSave with audioBlob and metadata object containing duration title description, close modal
+9. Handle cancel: Stop recording if active, clear state, call onClose
+10. Render: Overlay div with onClick close, modal div with onClick stopPropagation, header with title Start Recording and close X button, canvas for waveform visualization, timer display showing formatDuration(duration), controls row with conditional buttons (Start if not recording, Pause if recording and not paused, Resume if paused, Stop if recording), preview section if audioBlob with small audio element, footer with Cancel secondary button and Save primary button disabled if no audioBlob or duration < 10
+
+### Component: UploadModal (frontend/src/components/UploadModal.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Modal for file upload with drag-drop, file validation, title/description input, progress bar.   Implements UC-1 step 5 alternative flow.
+
+**Props**: isOpen boolean, onClose function, onUploadComplete function callback
+
+**State Requirements**: file File, title string, description string, uploading boolean, progress number, error string
+
+**Styling Requirements**: Same overlay and modal structure as RecordingModal
+
+**Layout Requirements**: 
+- Header
+- Drag-drop zone with dashed border
+- File input hidden with label
+- Selected file display with name size
+- Form inputs for title description
+- Progress bar if uploading
+- Footer with Cancel and Upload buttons
+
+**Upload Logic Requirements**: Use useAudioUpload custom hook for axios upload with progress tracking, validate file before upload
+
+The plan must implement this logic:
+1.  Use useState for file title description uploading progress error
+2. Use useAudioUpload hook with onProgress callback updates progress state, onSuccess callback calls onUploadComplete and closes modal, onError callback sets error state
+3. Handle file select: Validate file type in [MP3 WAV M4A OGG WEBM], validate file size <= 100MB, extract duration using audio element metadata, validate duration >= 10 seconds and <= maxDuration, if valid set file state else set error state
+4. Handle drag over: Prevent default, add visual highlight to drop zone
+5. Handle drop: Prevent default, extract files from dataTransfer, call handleFileSelect with first file
+6. Handle upload: Validate title not empty, create FormData with file title description, call uploadHook.  upload with FormData, set uploading true
+7.   Render: Overlay and modal, header with title Upload Recording, drag-drop zone div with dashed border-2 border-gray-300 hover:border-blue-400 bg-gray-50 p-8 text-center, hidden file input with accept audio/*, label with upload icon and text, selected file display if file with name and formatted size, form inputs for title (required) and description (optional), error message if error in text-red-600, progress bar if uploading showing progress %, footer with Cancel and Upload primary button disabled if no file or no title or uploading
+
+### Component: Loading (frontend/src/components/Loading.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Reusable loading spinner component. 
+
+**Props**: size string enum (sm md lg), text string optional
+
+**Styling Requirements**: Flex column items-center justify-center gap-2, spinner using animate-spin with size-based dimensions
+
+The plan must implement this logic:
+1.  Define size classes mapping: sm 4, md 8, lg 12 for h-X w-X
+2.  Render: Container div, spinner div with rounded-full border-4 border-gray-200 border-t-blue-600 animate-spin, optional text below in text-gray-600
+
+### Component: ErrorMessage (frontend/src/components/ErrorMessage.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Reusable error message component with icon and retry button.
+
+**Props**: message string, onRetry function optional
+
+**Styling Requirements**: Bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3
+
+The plan must implement this logic:
+1.   Render: Container div, red alert icon, text column with message in text-red-800, optional retry button text-red-600 hover:text-red-700
+
+### Component: EmptyState (frontend/src/components/EmptyState.tsx) - REQUIRED IMPLEMENTATION
+
+**Purpose**: Reusable empty state component with icon, message, and CTA.
+
+**Props**: icon ReactNode, title string, message string, actions array of objects with label and onClick
+
+**Styling Requirements**: Flex column items-center justify-center py-12 text-center
+
+The plan must implement this logic:
+1.  Render: Container div, large icon in text-gray-400, title in text-xl font-semibold text-gray-900, message in text-gray-600, actions row with button components for each action
+
+### Custom Hooks Specifications
+
+**Hook: usePolling (frontend/src/hooks/usePolling.ts) - REQUIRED IMPLEMENTATION**
+
+Purpose: Generic polling hook for status updates with configurable interval and enabled flag.
+
+Parameters: queryFn function, interval number default 10000ms, enabled boolean default true, onUpdate function callback
+
+Returns: data, error, isPolling boolean
+
+The plan must implement this logic:
+1.   Use useState for data error isPolling
+2. Use useEffect with dependencies queryFn interval enabled: If enabled false return early, set isPolling true, define async function poll that calls queryFn await result call onUpdate with result update data state catch errors update error state, call poll immediately, set up setInterval calling poll every interval ms, return cleanup function that clears interval and sets isPolling false
+3.   Return object with data error isPolling
+
+**Hook: useRecorder (frontend/src/hooks/useRecorder.ts) - REQUIRED IMPLEMENTATION**
+
+Purpose: MediaRecorder API wrapper for browser audio recording with chunks management.
+
+Parameters: options object with maxDuration number, onDataAvailable function, onStop function
+
+Returns: recording boolean, paused boolean, startRecording function, pauseRecording function, resumeRecording function, stopRecording function, audioChunks array
+
+The plan must implement this logic:
+1.  Use useState for recording paused audioChunks mediaRecorder stream
+2. Use useEffect for cleanup: On unmount stop mediaRecorder if active and stop all stream tracks
+3. Define startRecording async function: Call navigator.mediaDevices.getUserMedia with audio true constraints, store stream, create MediaRecorder with stream and mimeType audio/webm, attach ondataavailable handler that appends chunk to audioChunks and calls options.onDataAvailable, attach onstop handler that calls options.onStop with audioChunks, call mediaRecorder.start(), set recording true
+4. Define pauseRecording: Call mediaRecorder.pause(), set paused true
+5. Define resumeRecording: Call mediaRecorder.resume(), set paused false
+6. Define stopRecording: Call mediaRecorder.stop(), stop all stream tracks, set recording false paused false
+7. Return object with recording paused audioChunks startRecording pauseRecording resumeRecording stopRecording
+
+**Hook: useAudioUpload (frontend/src/hooks/useAudioUpload. ts) - REQUIRED IMPLEMENTATION**
+
+Purpose: Axios file upload with progress tracking and error handling.
+
+Parameters: options object with onProgress function, onSuccess function, onError function
+
+Returns: upload function, uploading boolean, progress number, error string
+
+The plan must implement this logic:
+1.  Use useState for uploading progress error
+2. Define upload async function with formData parameter: Set uploading true progress 0 error null, try call axios.  post to /api/speeches/upload with formData and config onUploadProgress event handler that calculates progress percentage from event.loaded and event.total updates progress state, await response, call options.onSuccess with response.  data, set uploading false, catch error call options.onError with error, set error state from error.response. data.  message, set uploading false
+3. Return object with upload uploading progress error
+
+### API Client Implementation Requirements
+
+**File: frontend/src/api/client.ts - REQUIRED IMPLEMENTATION**
+
+Purpose: Axios instance with base URL, request/response interceptors, correlation ID injection, token attachment.
+
+The plan must implement this logic:
+1.  Import axios
+2. Create axios instance with baseURL from environment variable VITE_API_BASE_URL default http://localhost:3000
+3.  Add request interceptor: Generate correlation ID using crypto.randomUUID(), attach to X-Correlation-ID header, get JWT token from localStorage, attach to Authorization header as Bearer token, return config
+4. Add response interceptor: On success return response, on error if status 401 clear token and redirect to login, if status 403 show forbidden message, else show generic error, return rejected promise
+5. Export axios instance as default
+
+**File: frontend/src/api/speeches.ts - REQUIRED IMPLEMENTATION**
+
+Purpose: API client functions for all speech endpoints.
+
+Required Functions: getSpeeches(params), getSpeech(id), getSpeechStatus(id), getAudioUrl(id, ttl), uploadAudio(formData), updateSpeech(id, data), deleteSpeech(id, permanent), restoreSpeech(id), retrySpeech(id)
+
+Implementation Requirement: Each function must call client with appropriate method path and data, return response.  data, let errors propagate to caller
+
+**File: frontend/src/api/feedback.ts - REQUIRED IMPLEMENTATION**
+
+Purpose: API client function for feedback endpoint.
+
+Required Function: getFeedback(speechId)
+
+The plan must implement this logic: Call client.  get with path /api/speeches/${speechId}/feedback, return response. data.  feedback (null if not ready per SC-024)
+
+## Required Testing Specifications
+
+### Backend Unit Tests Requirements
+
+**Test File: backend/tests/unit/services/queueService.test.ts - REQUIRED**
+
+Purpose: Test QueueService methods with mocked ProcessingJob model.
+
+Required Test Cases:
+- enqueue creates new job with correct fields
+- enqueue returns existing job if already queued (idempotency)
+- claimNextJob returns oldest pending job with attempts < 3 (FIFO)
+- claimNextJob increments attempts and sets status to processing atomically
+- claimNextJob returns null if no pending jobs
+- completeJob sets status to complete with timestamp
+- failJob sets status to pending if attempts < 3 for retry
+- failJob sets status to failed if attempts >= 3 permanently
+- findStuckJobs returns jobs with status processing and stale updatedAt
+- resetJob sets status to pending and clears startedAt
+
+**Test File: backend/tests/unit/services/speechProcessingService.test.ts - REQUIRED**
+
+Purpose: Test SpeechProcessingService pipeline orchestration with mocked dependencies.
+
+Required Test Cases:
+- processSpeech executes all 3 stages successfully
+- transcribeAudio calls Azure STT and creates Transcript object
+- transcribeAudio throws error if audioMetadata missing
+- calculateSpeechAnalysis calculates correct speechRate from wordCount and duration
+- calculateSpeechAnalysis counts filler words with regex correctly
+- calculateSpeechAnalysis calculates pauseCount from word timestamps
+- generateAIFeedback calls OpenAI with transcript and speechAnalysis context
+- generateAIFeedback validates OpenAI response structure and score ranges
+- generateAIFeedback throws error on invalid JSON response
+- processSpeech updates Speech.  lastAttempt on error and re-throws
+
+**Test File: backend/tests/unit/services/azureStorageService.test.ts - REQUIRED**
+
+Purpose: Test Azure Blob Storage operations with mocked Azure SDK.
+
+Required Test Cases:
+- uploadAudio generates unique blob name with timestamp and random string
+- uploadAudio uploads file buffer with correct content type
+- uploadAudio returns blob name, URL, and timestamp
+- generateSasUrl creates SAS token with read-only permissions and correct expiration
+- generateSasUrl respects custom TTL parameter
+- deleteAudio calls deleteIfExists on blob client
+
+### Backend Integration Tests Requirements
+
+**Test File: backend/tests/integration/api/speeches.test.ts - REQUIRED**
+
+Purpose: Test speech API endpoints with real database and mocked Azure services.
+
+Setup: Use MongoDB Memory Server for isolated test database, mock Azure services
+
+Required Test Cases:
+- POST /api/speeches/upload creates Speech and enqueues job returns 201
+- POST /api/speeches/upload validates file size max 100MB
+- POST /api/speeches/upload validates audio duration min 10s max user limit
+- POST /api/speeches/upload returns 400 if title empty or too long
+- GET /api/speeches/:id returns speech with embedded objects
+- GET /api/speeches/:id returns 404 if speech not found or soft deleted
+- GET /api/speeches/:id returns 403 if user does not own speech
+- GET /api/speeches/:id/status returns only status and timestamps
+- GET /api/speeches/:id/audio-url generates SAS URL with 10min expiration
+- PATCH /api/speeches/:id updates title and description
+- DELETE /api/speeches/:id with permanent false soft deletes with retainedUntil
+- DELETE /api/speeches/:id with permanent true cascades deletion
+- POST /api/speeches/:id/restore restores soft-deleted speech
+- POST /api/speeches/:id/retry creates new pending job
+- GET /api/speeches returns paginated list with filters
+
+**Test File: backend/tests/integration/workers/processingWorker.test.ts - REQUIRED**
+
+Purpose: Test worker job claiming and processing with real database. 
+
+Required Test Cases:
+- Worker claims oldest pending job in FIFO order
+- Worker increments attempts on claim
+- Worker processes job successfully and marks complete
+- Worker handles processing error and marks failed after 3 attempts
+- Worker retries job by marking pending if attempts < 3
+- Multiple workers do not claim same job (atomic test)
+
+### Frontend Unit Tests Requirements
+
+**Test File: frontend/src/__tests__/hooks/usePolling.test.ts - REQUIRED**
+
+Purpose: Test usePolling hook with jest fake timers.
+
+Required Test Cases:
+- Hook calls queryFn immediately on mount if enabled true
+- Hook calls queryFn every interval ms
+- Hook stops polling if enabled false
+- Hook invokes onUpdate callback with new data
+- Hook cleans up interval on unmount
+
+**Test File: frontend/src/__tests__/hooks/useRecorder.  test.ts - REQUIRED**
+
+Purpose: Test useRecorder hook with mocked MediaRecorder API.
+
+Required Test Cases:
+- startRecording calls getUserMedia and creates MediaRecorder
+- startRecording sets recording true
+- pauseRecording calls mediaRecorder.pause
+- resumeRecording calls mediaRecorder.resume
+- stopRecording calls mediaRecorder.stop and stops stream tracks
+- ondataavailable collects audio chunks
+- onstop callback receives all chunks
+
+**Test File: frontend/src/__tests__/components/StatusBadge.test.tsx - REQUIRED**
+
+Purpose: Test StatusBadge component rendering with different statuses.
+
+Required Test Cases:
+- Renders correct text for each status
+- Applies correct color classes for each status
+- Shows spinner icon for processing statuses
+- Shows checkmark icon for feedback_ready status
+- Shows x icon for failed status
+
+### Frontend Integration Tests Requirements
+
+**Test File: frontend/src/__tests__/pages/Dashboard.test.tsx - REQUIRED**
+
+Purpose: Test Dashboard page with mocked API. 
+
+Required Test Cases:
+- Fetches and displays list of speeches on mount
+- Displays empty state if no speeches
+- Opens RecordingModal when Record button clicked
+- Opens UploadModal when Upload button clicked
+- Filters speeches by search query
+- Filters speeches by status dropdown
+- Navigates to detail page when RecordingCard clicked
+- Shows confirmation modal and deletes speech
+
+**Test File: frontend/src/__tests__/pages/RecordingDetail.test.tsx - REQUIRED**
+
+Purpose: Test RecordingDetail page with mocked API and polling.
+
+Required Test Cases:
+- Fetches speech and feedback on mount
+- Displays loading state while fetching
+- Polls status every 10 seconds if not feedback_ready
+- Stops polling when status changes to feedback_ready
+- Fetches feedback when status becomes feedback_ready
+- Displays FeedbackPanel when feedback ready
+- Displays message Feedback not ready yet if null
+- Switches tab content when tab clicked
+- Generates SAS URL for audio player
+
+## Required Docker and DevOps Configuration
+
+### Docker Compose Services Requirements
+
+**File: docker-compose. yml - REQUIRED**
+
+The plan must define these services:
+- mongodb: Official mongo:7 image, port 27017, volume for data persistence, no authentication for dev
+- backend-api: Build from backend/Dockerfile, command npm run dev for hot reload, port 3000, environment variables from .  env file, depends on mongodb, volumes for source code
+- backend-worker: Same image as backend-api, command npm run worker, no exposed port, depends on mongodb and backend-api
+- frontend: Build from frontend/Dockerfile, command npm run dev, port 5173, environment variable VITE_API_BASE_URL=http://localhost:3000, volumes for source code
+
+### Backend Dockerfile Requirements
+
+**File: backend/Dockerfile - REQUIRED**
+
+The plan must implement multi-stage build:
+- Development Stage: FROM node:20-alpine, WORKDIR /app, COPY package files, RUN npm install including devDependencies, COPY source code, EXPOSE 3000, CMD npm run dev with ts-node-dev for hot reload
+- Production Stage: FROM node:20-alpine, WORKDIR /app, COPY package files, RUN npm ci --only=production, COPY built dist folder from builder stage, EXPOSE 3000, CMD node dist/server.js
+
+### Frontend Dockerfile Requirements
+
+**File: frontend/Dockerfile - REQUIRED**
+
+The plan must implement multi-stage build:
+- Development Stage: FROM node:20-alpine, WORKDIR /app, COPY package files, RUN npm install, COPY source code, EXPOSE 5173, CMD npm run dev
+- Production Stage: FROM node:20-alpine as builder, build production bundle with npm run build, then FROM nginx:alpine, COPY build dist to nginx html, COPY nginx.conf, EXPOSE 80
+
+### Environment Variables Requirements
+
+**File: backend/.env.  example - REQUIRED**
+
+The plan must define these variables:
+- NODE_ENV=development
+- PORT=3000
+- MONGODB_URI=mongodb://mongodb:27017/speech_trainer
+- JWT_SECRET=generate-secure-random-string
+- AZURE_STORAGE_CONNECTION_STRING=your-azure-storage-connection-string
+- AZURE_STORAGE_CONTAINER_NAME=audio-recordings
+- AZURE_STT_KEY=your-azure-stt-subscription-key
+- AZURE_STT_REGION=your-azure-region
+- AZURE_OPENAI_ENDPOINT=your-azure-openai-endpoint
+- AZURE_OPENAI_KEY=your-azure-openai-key
+- EMAIL_SMTP_HOST=smtp.gmail.com
+- EMAIL_SMTP_PORT=587
+- EMAIL_FROM=noreply@speechtrainer.com
+- EMAIL_USER=your-email
+- EMAIL_PASS=your-password
+
+**File: frontend/.env. example - REQUIRED**
+
+The plan must define these variables:
+- VITE_API_BASE_URL=http://localhost:3000
+
+## Required Risk Mitigations and Edge Cases
+
+The plan must address these risks:
+
+**Risk: Worker process crashes mid-processing leaving job stuck**
+Mitigation: Recovery cron runs every 5 minutes, detects jobs with status processing and updatedAt > 15 minutes old, resets to pending for retry, logs stuck job detection for monitoring
+
+**Risk: Multiple worker instances claim same job (race condition)**
+Mitigation: Use atomic MongoDB findOneAndUpdate with status filter to claim jobs, only one worker succeeds due to MongoDB single-document atomicity guarantee, tested with integration test running multiple workers concurrently
+
+**Risk: OpenAI returns invalid JSON or out-of-range scores**
+Mitigation: Validate OpenAI response structure checking required fields exist, validate score ranges (0-10 for most, -1 to 1 for sentiment), validate array lengths for strengths improvements recommendations, throw error to trigger retry if validation fails, log raw response for debugging
+
+**Risk: Azure STT returns low confidence transcription**
+Mitigation: Check transcript.   confidence >= 0.7 threshold, if below log warning with speechId and confidence value but continue processing (do not fail), include confidence score in speechAnalysis for user visibility, OpenAI considers confidence when scoring clarity
+
+**Risk: User uploads very long audio exceeding time limits**
+Mitigation: Validate audio duration on upload >= 10 seconds and <= user.  recordingMaxMinutes * 60, reject with 400 error if out of range, extract duration using music-metadata library before Azure upload, browser recording enforces maxDuration in useRecorder hook with auto-stop at limit
+
+**Risk: SAS URL expires before user plays audio**
+Mitigation: Generate SAS URL on-demand when user clicks play button via GET /api/speeches/:id/audio-url endpoint with default 10 minute TTL, frontend calls endpoint each time play button clicked to ensure fresh URL, log SAS URL generation with expiration timestamp for debugging
+
+**Risk: Soft-deleted speech not permanently deleted after retention period**
+Mitigation: Create future purge cron job (not in this feature) that queries speeches with isDeleted true and retainedUntil < now, calls permanent delete cascade for each, runs daily, logs purge count for monitoring
+
+**Risk: File upload interrupted or network failure mid-upload**
+Mitigation: Frontend useAudioUpload hook tracks upload progress, shows progress bar to user, catches axios errors and displays error message, allows retry without losing form data (title description), backend validates file completely received by checking Content-Length header matches received bytes
+
+**Risk: Transcript contains no speech (silence or noise)**
+Mitigation: Azure STT returns empty or very short text, calculate wordCount after transcription, if wordCount < 10 log warning but continue processing, OpenAI generates feedback noting insufficient content, user can see transcription and decide to delete or re-record
+
+**Risk: MongoDB connection lost during processing**
+Mitigation: Mongoose handles reconnection automatically with default retry logic, worker try-catch block catches connection errors, marks job as failed to trigger retry, logs connection errors with context for monitoring, Docker Compose restart policy ensures worker restarts if crashes
+
+**Risk: Memory leak from MediaRecorder not properly cleaned up**
+Mitigation: useRecorder hook useEffect cleanup function stops mediaRecorder if active and stops all stream tracks to release microphone, RecordingModal component unmount triggers cleanup, test with multiple record sessions to verify no accumulation
