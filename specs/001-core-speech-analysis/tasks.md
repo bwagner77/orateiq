@@ -105,7 +105,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: App starts and serves routes
   - File: backend/src/app.ts
 
-- [ ] T011 [P] Implement auth middleware in `backend/src/middleware/authenticate.ts`
+- [X] T011 [P] Implement auth middleware in `backend/src/middleware/authenticate.ts`
   - Input/Return: `req,res,next`; Return: `void`
   - Logic: Verify JWT; attach `req.user`
   - Reference: Plan — Auth: JWT
@@ -304,7 +304,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T035 [US1] Status endpoint integration tests in `backend/tests/integration/api/speeches.status.test.ts`
+- [X] T035 [US1] Status endpoint integration tests in `backend/tests/integration/api/speeches.status.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: not found; forbidden; success
   - Reference: Appendix E — speeches.test.ts
@@ -392,7 +392,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/pages/Dashboard.tsx
 
-- [ ] T046 [US1] RecordingCard props/handlers in `frontend/src/components/RecordingCard.tsx`
+- [X] T046 [US1] RecordingCard props/handlers in `frontend/src/components/RecordingCard.tsx`
   - Input/Return: `speech`, `onDelete`; Return: card behaviors
   - Logic: displays title/status; delete click stops propagation
   - Reference: Appendix D — RecordingCard
@@ -400,7 +400,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/components/RecordingCard.tsx
 
-- [ ] T047 [US1] RecordingCard layout/styling in `frontend/src/components/RecordingCard.tsx`
+- [X] T047 [US1] RecordingCard layout/styling in `frontend/src/components/RecordingCard.tsx`
   - Input/Return: n/a; Return: card UI
   - Logic: Tailwind classes; conditional metrics chips
   - Reference: Appendix D — Layout JSX
@@ -948,7 +948,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: endpoints mounted and tested
   - File: backend/src/routes/health.ts
 
-- [ ] T162 Mount health routes in `backend/src/app.ts`
+- [X] T162 Mount health routes in `backend/src/app.ts`
   - Input/Return: n/a; Return: routes available
   - Logic: mount early; add JSON responses
   - Reference: Constitution VII

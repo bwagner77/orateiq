@@ -81,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [persist, scheduleRefresh]);
 
   const register = useCallback(async (email: string, password: string) => {
+    // Perform register then login to obtain tokens; persist immediately
     await apiClient.post('/api/auth/register', { email, password });
     await login(email, password);
   }, [login]);

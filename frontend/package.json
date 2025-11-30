@@ -21,6 +21,8 @@
     "react-router-dom": "^7.9.6"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.1.5",
+    "@testing-library/react": "^14.0.0",
     "@types/react": "^18.3.8",
     "@types/react-dom": "^18.3.2",
     "autoprefixer": "^10.4.19",

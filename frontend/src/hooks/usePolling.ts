@@ -6,14 +6,17 @@ export function usePolling<T>(options: {
   enabled?: boolean;
   stopCondition?: (data: T) => boolean;
 }) {
-  const { queryFn, interval = 10000, enabled = true, stopCondition } = options;
+  const { queryFn, interval = 2000, enabled = true, stopCondition } = options;
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const isPollingRef = useRef<boolean>(false);
+  const inFlightRef = useRef<boolean>(false);
 
   const poll = useCallback(async () => {
+    if (inFlightRef.current) return; // prevent overlapping requests
+    inFlightRef.current = true;
     setLoading(true);
     try {
       const result = await queryFn();
@@ -26,6 +29,7 @@ export function usePolling<T>(options: {
       setError(err?.message || 'Polling error');
     } finally {
       setLoading(false);
+      inFlightRef.current = false;
     }
   }, [queryFn, stopCondition]);
 
@@ -33,7 +37,9 @@ export function usePolling<T>(options: {
     if (isPollingRef.current) return;
     isPollingRef.current = true;
     poll();
-    timerRef.current = window.setInterval(poll, interval);
+    const minInterval = 2000; // enforce reasonable lower bound to avoid resource exhaustion
+    const effectiveInterval = Math.max(interval ?? minInterval, minInterval);
+    timerRef.current = window.setInterval(poll, effectiveInterval);
   }, [poll, interval]);
 
   const stopPolling = useCallback(() => {

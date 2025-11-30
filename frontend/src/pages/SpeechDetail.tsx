@@ -39,7 +39,7 @@ export default function SpeechDetail() {
       if (!id) throw new Error('Missing id');
       return getSpeechStatus(token, id);
     },
-    interval: 10000,
+    interval: 3000,
     enabled: !!id,
     stopCondition: (d) => d.status === 'feedback_ready' || d.status === 'failed',
   });

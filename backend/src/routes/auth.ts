@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { User } from '../models/User';
 import { withCorrelationId } from '../utils/logger';
 import { correlationId as correlationIdMw } from '../middleware/correlationId';
@@ -12,17 +12,19 @@ function validateEmail(email: string) {
 }
 
 function createAccessToken(userId: string, roles: string[] = []) {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.JWT_SECRET as jwt.Secret | undefined;
   const ttl = process.env.JWT_TTL || '15m';
   if (!secret) throw new Error('JWT secret not configured');
-  return jwt.sign({ userId, roles }, secret, { expiresIn: ttl });
+  const options: SignOptions = { expiresIn: ttl as any };
+  return jwt.sign({ userId, roles }, secret, options);
 }
 
 function createRefreshToken(userId: string) {
-  const secret = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
+  const secret = (process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET) as jwt.Secret | undefined;
   const ttl = process.env.JWT_REFRESH_TTL || '7d';
   if (!secret) throw new Error('JWT refresh secret not configured');
-  return jwt.sign({ userId }, secret, { expiresIn: ttl, audience: 'refresh' });
+  const options: SignOptions = { expiresIn: ttl as any, audience: 'refresh' };
+  return jwt.sign({ userId }, secret, options);
 }
 
 router.post('/api/auth/register', correlationIdMw, async (req: Request, res: Response) => {
@@ -79,7 +81,7 @@ router.post('/api/auth/refresh', correlationIdMw, async (req: Request, res: Resp
   try {
     const { refreshToken } = req.body || {};
     if (typeof refreshToken !== 'string') return res.status(400).json({ error: { message: 'Missing refreshToken' }, correlationId: cid });
-    const secret = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
+    const secret = (process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET) as jwt.Secret | undefined;
     if (!secret) return res.status(500).json({ error: { message: 'JWT refresh secret not configured' }, correlationId: cid });
     let decoded: any;
     try {

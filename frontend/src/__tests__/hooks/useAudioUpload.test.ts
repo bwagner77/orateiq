@@ -1,20 +1,21 @@
 import { renderHook, act } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { useAudioUpload } from '../../hooks/useAudioUpload';
 import * as speechesApi from '../../api/speeches';
 
-jest.mock('../../api/speeches', () => ({
-  uploadSpeech: jest.fn(),
+vi.mock('../../api/speeches', () => ({
+  uploadSpeech: vi.fn(),
 }));
 
 const { uploadSpeech } = speechesApi as any;
 
 describe('useAudioUpload', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('uploads successfully and tracks progress', async () => {
-    (uploadSpeech as jest.Mock).mockImplementation(async (_token: string, _file: File, _meta: any, onProgress?: (p: number) => void) => {
+    (uploadSpeech as unknown as Mock).mockImplementation(async (_token: string, _file: File, _meta: any, onProgress?: (p: number) => void) => {
       onProgress?.(50);
       onProgress?.(100);
       return { id: 'sp-1', title: 'Title', userId: 'u', recordDate: new Date().toISOString(), status: 'uploaded', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
@@ -32,7 +33,7 @@ describe('useAudioUpload', () => {
   });
 
   it('handles error on upload failure', async () => {
-    (uploadSpeech as jest.Mock).mockRejectedValueOnce(new Error('Upload failed'));
+    (uploadSpeech as unknown as Mock).mockRejectedValueOnce(new Error('Upload failed'));
     const { result } = renderHook(() => useAudioUpload('token'));
     const file = new File(['abc'], 'test.mp3', { type: 'audio/mpeg' });
 

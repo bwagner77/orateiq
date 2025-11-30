@@ -7,6 +7,7 @@ const apiClient = axios.create({ baseURL });
 let getAccessToken: (() => string | null) | null = null;
 let refreshTokens: (() => Promise<string | null | void>) | null = null;
 let performLogout: (() => Promise<void>) | null = null;
+const STORAGE_KEY = 'orateiq.auth';
 
 export function configureAuth(
   getTokenFn: () => string | null,
@@ -19,9 +20,22 @@ export function configureAuth(
 }
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = getAccessToken ? getAccessToken() : null;
-  if (token && !config.headers?.Authorization) {
-    config.headers = { ...(config.headers || {}), Authorization: `Bearer ${token}` } as any;
+  // Always read latest token from localStorage to avoid stale state
+  let token: string | null = null;
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      token = parsed?.accessToken || null;
+    }
+  } catch {}
+  if (!token && getAccessToken) token = getAccessToken();
+  if (token) {
+    const current = config.headers?.Authorization;
+    const desired = `Bearer ${token}`;
+    if (current !== desired) {
+      config.headers = { ...(config.headers || {}), Authorization: desired } as any;
+    }
   }
   const cid = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 16);
   config.headers = { ...(config.headers || {}), 'X-Correlation-Id': cid } as any;
@@ -56,11 +70,15 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
       try {
         const newToken = await refreshTokens();
+        // After refresh, tokens should be in localStorage; request interceptor will pick them up
         processQueue(null, (newToken as any) || null);
         return apiClient(original);
       } catch (e) {
         processQueue(e, null);
+        // Clear localStorage and redirect to login on refresh failure
+        try { if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY); } catch {}
         if (performLogout) await performLogout();
+        if (typeof window !== 'undefined') window.location.replace('/login');
         return Promise.reject(e);
       } finally {
         isRefreshing = false;

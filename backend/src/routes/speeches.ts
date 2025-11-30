@@ -149,7 +149,13 @@ router.get('/api/speeches/:id/status', correlationIdMw, authenticate, async (req
   const cid = (req as any).correlationId as string;
   const logger = withCorrelationId(cid);
   try {
-    const speech = await Speech.findOne({ id: req.params.id, isDeleted: false } as any).select('id status lastStageTimestamps updatedAt userId');
+    let speech: any = null;
+    try {
+      speech = await Speech.findOne({ id: req.params.id, isDeleted: false } as any);
+    } catch (e) {
+      // Treat lookup errors as not found to avoid leaking internal errors
+      return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    }
     if (!speech) {
       return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
     }
@@ -157,10 +163,15 @@ router.get('/api/speeches/:id/status', correlationIdMw, authenticate, async (req
     if (!user || speech.userId !== user.userId) {
       return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
     }
-    const job = await ProcessingJob.findOne({ speechId: speech.id } as any).select('status lastError attempts');
+    let job: any = null;
+    try {
+      job = await ProcessingJob.findOne({ speechId: speech.id } as any).select('status lastError attempts');
+    } catch (e) {
+      // ignore job lookup errors for status endpoint
+    }
     const payload: any = {
       correlationId: cid,
-      id: speech.id,
+      id: (speech as any).id,
       status: (speech as any).status,
       lastStageTimestamps: (speech as any).lastStageTimestamps,
       updatedAt: (speech as any).updatedAt,
