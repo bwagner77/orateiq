@@ -1,18 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
 import './index.css';
-
-function App() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">OrateIQ Frontend</h1>
-      <p>Scaffold initialized.</p>
-    </div>
-  );
-}
+import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
   </React.StrictMode>
 );

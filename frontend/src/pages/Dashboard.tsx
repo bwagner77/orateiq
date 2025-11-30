@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import UploadModal from '../components/UploadModal';
 
 export default function Dashboard() {
   const [isUploadOpen, setUploadOpen] = useState(false);
+  const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -25,7 +27,13 @@ export default function Dashboard() {
       </main>
 
       {isUploadOpen && (
-        <UploadModal onClose={() => setUploadOpen(false)} onSuccess={() => setUploadOpen(false)} />
+        <UploadModal
+          onClose={() => setUploadOpen(false)}
+          onSuccess={(id) => {
+            setUploadOpen(false);
+            navigate(`/speeches/${id}`);
+          }}
+        />
       )}
     </div>
   );
