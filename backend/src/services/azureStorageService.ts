@@ -2,6 +2,11 @@ import { BlobServiceClient, ContainerClient, BlobSASPermissions, generateBlobSAS
 import crypto from 'crypto';
 import path from 'path';
 import { withCorrelationId } from '../utils/logger';
+import * as localStorageAdapter from './localStorageAdapter';
+
+function isMockEnabled() {
+  return String(process.env.USE_LOCAL_MOCKS || '').toLowerCase() === 'true';
+}
 
 function getContainerClient(): ContainerClient {
   const conn = process.env.AZURE_STORAGE_CONNECTION_STRING;
@@ -14,6 +19,10 @@ function getContainerClient(): ContainerClient {
 export async function uploadAudio(file: Express.Multer.File, correlationId: string): Promise<{ blobName: string; url: string; uploadedAt: Date }>{
   const logger = withCorrelationId(correlationId);
   try {
+    if (!process.env.AZURE_STORAGE_CONNECTION_STRING || isMockEnabled()) {
+      logger.warn({}, 'Storage: using LOCAL mock adapter');
+      return await localStorageAdapter.uploadAudio(file, correlationId);
+    }
     const ext = path.extname(file.originalname) || '.webm';
     const blobName = `speech-${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
     const containerClient = getContainerClient();
@@ -33,6 +42,10 @@ export async function uploadAudio(file: Express.Multer.File, correlationId: stri
 export async function generateSasUrl(blobName: string, ttlSeconds = 600, correlationId: string): Promise<string> {
   const logger = withCorrelationId(correlationId);
   try {
+    if (!process.env.AZURE_STORAGE_CONNECTION_STRING || isMockEnabled()) {
+      logger.warn({}, 'Storage: using LOCAL mock URL');
+      return localStorageAdapter.generateSasUrl(blobName, ttlSeconds, correlationId);
+    }
     const conn = process.env.AZURE_STORAGE_CONNECTION_STRING;
     const containerName = process.env.AZURE_STORAGE_CONTAINER_NAME || 'speech-audio';
     if (!conn) throw new Error('AZURE_STORAGE_CONNECTION_STRING not configured');
@@ -71,6 +84,10 @@ export async function generateSasUrl(blobName: string, ttlSeconds = 600, correla
 export async function deleteAudio(blobName: string, correlationId: string): Promise<void> {
   const logger = withCorrelationId(correlationId);
   try {
+    if (!process.env.AZURE_STORAGE_CONNECTION_STRING || isMockEnabled()) {
+      logger.warn({}, 'Storage: using LOCAL mock delete');
+      return await localStorageAdapter.deleteAudio(blobName, correlationId);
+    }
     const containerClient = getContainerClient();
     const blobClient = containerClient.getBlobClient(blobName);
     await blobClient.deleteIfExists();

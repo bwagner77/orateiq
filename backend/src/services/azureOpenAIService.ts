@@ -1,4 +1,5 @@
 import { withCorrelationId } from '../utils/logger';
+import * as mockAI from './mockOpenAIService';
 
 export type AIFeedbackData = {
   overallScore: number;
@@ -32,9 +33,16 @@ export async function chatCompletions(
   const apiKey = process.env.AZURE_OPENAI_KEY;
   const deployment = opts.model || process.env.AZURE_OPENAI_DEPLOYMENT || 'gpt-4o-mini';
   const apiVersion = process.env.AZURE_OPENAI_API_VERSION || '2024-02-15-preview';
-  if (!endpoint || !apiKey) {
-    logger.error({}, 'Azure OpenAI not configured');
-    throw new Error('Azure OpenAI not configured');
+  if (!endpoint || !apiKey || String(process.env.USE_LOCAL_MOCKS || '').toLowerCase() === 'true') {
+    logger.warn({}, 'OpenAI: using LOCAL mock chat');
+    // Emulate the ChatCompletions shape using the mock generator
+    const { feedback, model } = await mockAI.generateStructuredFeedback({
+      mode: 'practice',
+      transcriptText: '',
+      metrics: { durationSec: 0, wordCount: 0, speechRate: 0, fillerWordCount: 0, pauseCount: 0, averageConfidence: 0 },
+      correlationId: opts.correlationId,
+    });
+    return { content: JSON.stringify(feedback), model };
   }
 
   const url = `${endpoint.replace(/\/$/, '')}/openai/deployments/${deployment}/chat/completions?api-version=${apiVersion}`;
@@ -193,6 +201,13 @@ export async function generateStructuredFeedback(
   const logger = withCorrelationId(input.correlationId);
   const { system, user } =
     input.mode === 'evaluation' ? buildEvaluationPrompt(input) : buildPracticePrompt(input);
+
+  // Use local mock if no credentials or flag set
+  if (!process.env.AZURE_OPENAI_ENDPOINT || !process.env.AZURE_OPENAI_KEY || String(process.env.USE_LOCAL_MOCKS || '').toLowerCase() === 'true') {
+    const { feedback, model } = await mockAI.generateStructuredFeedback(input);
+    logger.info({ model }, 'OpenAI mock feedback generated');
+    return { feedback, model };
+  }
 
   const { content, model } = await withRetries(
     async () => chatCompletions(system, user, { responseAsJson: true, temperature: 0.7, maxTokens: 1800, correlationId: input.correlationId }),

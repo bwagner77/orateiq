@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import https from 'https';
 import http from 'http';
-import sdk from '@microsoft/cognitiveservices-speech-sdk';
+import * as mockSTT from './mockSTTService';
 import { withCorrelationId } from '../utils/logger';
 
 export type WordInfo = {
@@ -57,9 +57,9 @@ export async function transcribe(
   const logger = withCorrelationId(opts?.correlationId);
   const key = process.env.AZURE_SPEECH_KEY;
   const region = process.env.AZURE_SPEECH_REGION;
-  if (!key || !region) {
-    logger.error({}, 'Azure Speech credentials missing');
-    throw new Error('Azure Speech not configured');
+  if (!key || !region || String(process.env.USE_LOCAL_MOCKS || '').toLowerCase() === 'true') {
+    logger.warn({}, 'STT: using LOCAL mock');
+    return mockSTT.transcribe(audioUrl, opts as any);
   }
 
   const language = opts.language || 'en-US';
@@ -68,6 +68,7 @@ export async function transcribe(
   const tempPath = await downloadToTempFile(audioUrl, opts?.correlationId);
   logger.info({ tempPath }, 'Downloaded audio for STT');
 
+  const sdk: any = require('microsoft-cognitiveservices-speech-sdk');
   const speechConfig = sdk.SpeechConfig.fromSubscription(key, region);
   speechConfig.speechRecognitionLanguage = language;
   speechConfig.outputFormat = sdk.OutputFormat.Detailed;
@@ -78,7 +79,8 @@ export async function transcribe(
     );
   }
 
-  const audioConfig = sdk.AudioConfig.fromAudioFileInput(tempPath);
+  // Use WAV file input for compatibility; for non-wav this path won't be used in mock mode.
+  const audioConfig = sdk.AudioConfig.fromWavFileInput(tempPath);
   const recognizer = new sdk.SpeechRecognizer(speechConfig, audioConfig);
 
   let combinedText = '';
@@ -88,7 +90,7 @@ export async function transcribe(
   const toMs = (hundredNs: number) => Math.round(hundredNs / 10000);
 
   const result: TranscriptionResult = await new Promise((resolve, reject) => {
-    recognizer.recognized = (_s, e) => {
+    recognizer.recognized = (_s: any, e: any) => {
       if (e.result && e.result.text) {
         const text = e.result.text.trim();
         if (text) {
@@ -121,7 +123,7 @@ export async function transcribe(
       }
     };
 
-    recognizer.canceled = (_s, e) => {
+    recognizer.canceled = (_s: any, e: any) => {
       const reason = e.errorDetails || 'canceled';
       logger.error({ reason }, 'STT canceled');
       recognizer.close();
@@ -150,8 +152,8 @@ export async function transcribe(
 
     recognizer.startContinuousRecognitionAsync(
       () => logger.info({}, 'STT recognition started'),
-      (err) => {
-        logger.error({ err: err?.message }, 'STT start failed');
+      (err: any) => {
+        logger.error({ err: (err && err.message) || String(err) }, 'STT start failed');
         recognizer.close();
         reject(err);
       }

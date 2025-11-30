@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "ts-node src/server.ts",
+    "worker": "ts-node src/workers/processingWorker.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
@@ -14,7 +15,7 @@
   },
   "dependencies": {
     "@azure/storage-blob": "^12.17.0",
-    "@microsoft/cognitiveservices-speech-sdk": "^1.37.0",
+    "microsoft-cognitiveservices-speech-sdk": "^1.37.0",
     "@types/multer": "^2.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

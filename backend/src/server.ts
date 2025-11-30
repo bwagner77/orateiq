@@ -1,4 +1,7 @@
 import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
+import express from 'express';
 import { loadEnv } from './config/env';
 import { connectMongo } from './config/db';
 import { baseLogger } from './utils/logger';
@@ -8,6 +11,17 @@ import { findAndResetStuckJobs } from './jobs/recoveryJob';
 dotenv.config();
 const env = loadEnv();
 const app = createApp();
+
+// Serve local storage for validation mode
+try {
+  const storageRoot = path.resolve(__dirname, '..', 'storage');
+  const audioDir = path.join(storageRoot, 'audio');
+  fs.mkdirSync(audioDir, { recursive: true });
+  app.use('/storage', express.static(storageRoot));
+  baseLogger.info({ storageRoot }, 'Static storage mounted at /storage');
+} catch (e) {
+  baseLogger.warn({ err: (e as any)?.message }, 'Failed to prepare static storage directory');
+}
 
 connectMongo(env.MONGODB_URI)
   .then(() => {
