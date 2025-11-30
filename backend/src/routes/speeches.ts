@@ -116,8 +116,27 @@ router.get('/api/speeches/:id', correlationIdMw, authenticate, async (req: Reque
     if (!user || speech.userId !== user.userId) {
       return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
     }
+    // Optionally include short-lived audio URL for convenience in UI playback
+    let audioUrl: string | null = null;
+    let audioUrlExpiresAt: string | null = null;
+    try {
+      const audioMeta = (speech as any).audioMetadata;
+      if (audioMeta && audioMeta.filePath) {
+        const ttlSeconds = 600;
+        audioUrl = await generateSasUrl(audioMeta.filePath, ttlSeconds, cid);
+        audioUrlExpiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
+      }
+    } catch (e) {
+      // If URL generation fails, continue returning the speech without audioUrl
+      logger.warn({ err: (e as any)?.message }, 'Failed to generate audio URL for speech detail');
+    }
+
+    const speechOut: any = typeof (speech as any).toObject === 'function' ? (speech as any).toObject() : (speech as any);
+    speechOut.audioUrl = audioUrl;
+    speechOut.audioUrlExpiresAt = audioUrlExpiresAt;
+
     logger.info({ speechId: speech.id, userId: user.userId }, 'Fetched speech');
-    return res.status(200).json({ correlationId: cid, speech });
+    return res.status(200).json({ correlationId: cid, speech: speechOut });
   } catch (err: any) {
     const status = err.statusCode || 500;
     const message = err.message || 'Internal Server Error';

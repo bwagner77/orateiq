@@ -487,7 +487,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit/integration tests pass
   - File: backend/src/jobs/recoveryJob.ts
 
-- [ ] T078 [US2] GET /api/speeches/:id authorization in `backend/src/routes/speeches.ts`
+- [X] T078 [US2] GET /api/speeches/:id authorization in `backend/src/routes/speeches.ts`
   - Input/Return: JWT; Return: 404/403
   - Logic: owner-only; not found handled
   - Reference: Appendix C — GET /:id Authorization
@@ -495,7 +495,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T079 [US2] GET /api/speeches/:id response formatting in `backend/src/routes/speeches.ts`
+- [X] T079 [US2] GET /api/speeches/:id response formatting in `backend/src/routes/speeches.ts`
   - Input/Return: n/a; Return: full speech object
   - Logic: include embedded transcript/analysis; timestamps
   - Reference: Appendix C — GET /:id Response 200
@@ -503,7 +503,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T080 [P] [US2] MetricsGrid component in `frontend/src/components/MetricsGrid.tsx`
+- [X] T080 [P] [US2] MetricsGrid component in `frontend/src/components/MetricsGrid.tsx`
   - Input/Return: `speechAnalysis`; Return: grid UI
   - Logic: render metrics with colors/thresholds
   - Reference: Appendix D — MetricsGrid
@@ -511,7 +511,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit tests pass
   - File: frontend/src/components/MetricsGrid.tsx
 
-- [ ] T081 [P] [US2] TranscriptView component in `frontend/src/components/TranscriptView.tsx`
+- [X] T081 [P] [US2] TranscriptView component in `frontend/src/components/TranscriptView.tsx`
   - Input/Return: `transcript`; Return: view UI
   - Logic: counts and text display
   - Reference: Appendix D — TranscriptView
@@ -519,7 +519,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit tests pass
   - File: frontend/src/components/TranscriptView.tsx
 
-- [ ] T082 [US2] RecordingDetail state/effects in `frontend/src/pages/RecordingDetail.tsx`
+- [X] T082 [US2] RecordingDetail state/effects in `frontend/src/pages/RecordingDetail.tsx`
   - Input/Return: n/a; Return: page behavior
   - Logic: fetch speech; set loading/error; poll status; fetch feedback when ready
   - Reference: Appendix D — RecordingDetail
@@ -527,7 +527,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Integration tests pass
   - File: frontend/src/pages/RecordingDetail.tsx
 
-- [ ] T083 [US2] RecordingDetail layout/styling in `frontend/src/pages/RecordingDetail.tsx`
+- [X] T083 [US2] RecordingDetail layout/styling in `frontend/src/pages/RecordingDetail.tsx`
   - Input/Return: n/a; Return: page UI
   - Logic: Tailwind layout; tabs and components
   - Reference: Appendix D — Layout JSX
@@ -535,7 +535,7 @@ Independent Test Criteria: Worker updates Speech.transcript and Speech.speechAna
   - Done when: Unit tests pass
   - File: frontend/src/pages/RecordingDetail.tsx
 
-- [ ] T084 [US2] AudioPlayer component in `frontend/src/components/AudioPlayer.tsx`
+- [X] T084 [US2] AudioPlayer component in `frontend/src/components/AudioPlayer.tsx`
   - Input/Return: `speechId: string`; Return: player UI/state
   - Logic: fetch audioUrl; attach events; range control; format times
   - Reference: Appendix D — AudioPlayer
