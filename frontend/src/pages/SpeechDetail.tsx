@@ -4,7 +4,7 @@ import StatusBadge from '../components/StatusBadge';
 import AudioPlayer from '../components/AudioPlayer';
 import TranscriptView from '../components/TranscriptView';
 import FeedbackPanel from '../components/FeedbackPanel';
-import { getSpeech, getSpeechStatus, Speech, StatusResponse } from '../api/speeches';
+import { getSpeech, getSpeechStatus, Speech, StatusResponse, updateSpeech, deleteSpeech } from '../api/speeches';
 import { usePolling } from '../hooks/usePolling';
 
 // TODO: Replace with AuthContext in Phase 8
@@ -14,6 +14,8 @@ export default function SpeechDetail() {
   const [speech, setSpeech] = useState<Speech | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -73,6 +75,46 @@ export default function SpeechDetail() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{speech.title}</h1>
           <div className="mt-2"><StatusBadge status={speech.status} /></div>
+        </div>
+        <div className="flex gap-2">
+          <button
+            className="px-3 py-1 border rounded disabled:opacity-50"
+            disabled={saving}
+            onClick={async () => {
+              const newTitle = window.prompt('Edit title', speech.title);
+              if (newTitle === null) return;
+              const newDescription = window.prompt('Edit description (optional)', speech.description || '') || '';
+              try {
+                setSaving(true);
+                const updated = await updateSpeech(token, speech.id, { title: newTitle, description: newDescription || null });
+                setSpeech(updated);
+              } catch (e: any) {
+                alert(e?.message || 'Failed to update');
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {saving ? 'Saving…' : 'Edit'}
+          </button>
+          <button
+            className="px-3 py-1 border rounded text-red-600 border-red-600 disabled:opacity-50"
+            disabled={deleting}
+            onClick={async () => {
+              if (!window.confirm('Delete this speech? This may be permanent if past retention.')) return;
+              try {
+                setDeleting(true);
+                await deleteSpeech(token, speech.id);
+                window.history.back();
+              } catch (e: any) {
+                alert(e?.message || 'Failed to delete');
+              } finally {
+                setDeleting(false);
+              }
+            }}
+          >
+            {deleting ? 'Deleting…' : 'Delete'}
+          </button>
         </div>
       </div>
 

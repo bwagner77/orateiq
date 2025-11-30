@@ -344,7 +344,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Middleware reusable across routes
   - File: backend/src/middleware/validateRequest.ts
 
-- [ ] T040 [P] [US1] Frontend speeches API client in `frontend/src/api/speeches.ts`
+- [X] T040 [P] [US1] Frontend speeches API client in `frontend/src/api/speeches.ts`
   - Input/Return: params; Return: responses
   - Logic: `getSpeeches`, `getSpeech`, `getSpeechStatus`, `getAudioUrl`, `upload`
   - Reference: Appendix C — endpoints; Appendix D — usage
@@ -352,7 +352,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/api/speeches.ts
 
-- [ ] T041 [P] [US1] useAudioUpload hook in `frontend/src/hooks/useAudioUpload.ts`
+- [X] T041 [P] [US1] useAudioUpload hook in `frontend/src/hooks/useAudioUpload.ts`
   - Input/Return: `{ onProgress, onSuccess, onError }`; Return: `{ upload, uploading, progress, error }`
   - Logic: axios with onUploadProgress; error handling; callbacks
   - Reference: Appendix D — useAudioUpload
@@ -360,7 +360,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/hooks/useAudioUpload.ts
 
-- [ ] T042 [P] [US1] usePolling hook in `frontend/src/hooks/usePolling.ts`
+- [X] T042 [P] [US1] usePolling hook in `frontend/src/hooks/usePolling.ts`
   - Input/Return: `{ queryFn, interval=10000, enabled, onUpdate }`; Return: `{ data, error, isPolling }`
   - Logic: initial call; setInterval; cleanup
   - Reference: Appendix D — usePolling
@@ -368,7 +368,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/hooks/usePolling.ts
 
-- [ ] T043 [US1] Dashboard props/state/handlers in `frontend/src/pages/Dashboard.tsx`
+- [X] T043 [US1] Dashboard props/state/handlers in `frontend/src/pages/Dashboard.tsx`
   - Input/Return: n/a; Return: component behaviors
   - Logic: state for speeches, loading, error, searchQuery, statusFilter; handlers for search/filter/delete
   - Reference: Appendix D — Dashboard
@@ -376,7 +376,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/pages/Dashboard.tsx
 
-- [ ] T044 [US1] Dashboard effects/API in `frontend/src/pages/Dashboard.tsx`
+- [X] T044 [US1] Dashboard effects/API in `frontend/src/pages/Dashboard.tsx`
   - Input/Return: n/a; Return: mounted data
   - Logic: fetch list on mount; loading/error handling
   - Reference: Appendix D — Effects
@@ -384,7 +384,7 @@ Independent Test Criteria: Upload returns 201 and enqueues job; status reflects 
   - Done when: Unit tests pass
   - File: frontend/src/pages/Dashboard.tsx
 
-- [ ] T045 [US1] Dashboard layout/styling in `frontend/src/pages/Dashboard.tsx`
+- [X] T045 [US1] Dashboard layout/styling in `frontend/src/pages/Dashboard.tsx`
   - Input/Return: n/a; Return: page UI
   - Logic: Tailwind classes per spec; actions for Record/Upload
   - Reference: Appendix D — Layout JSX
@@ -629,7 +629,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
 Story Goal: Edit metadata and soft delete/restore recordings.
 Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore works; retry enqueues.
 
-- [ ] T116 [US4] PATCH /api/speeches/:id validation in `backend/src/routes/speeches.ts`
+- [X] T116 [US4] PATCH /api/speeches/:id validation in `backend/src/routes/speeches.ts`
   - Input/Return: body; Return: 400 on invalid
   - Logic: title optional ≤200; description optional ≤1000
   - Reference: Appendix C — PATCH Validation
@@ -637,7 +637,7 @@ Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T117 [US4] PATCH /api/speeches/:id logic/response in `backend/src/routes/speeches.ts`
+- [X] T117 [US4] PATCH /api/speeches/:id logic/response in `backend/src/routes/speeches.ts`
   - Input/Return: owner; Return: updated speech
   - Logic: verify owner; update fields; return object
   - Reference: Appendix C — Response 200
@@ -645,7 +645,7 @@ Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T118 [US4] DELETE soft in `backend/src/routes/speeches.ts`
+- [X] T118 [US4] DELETE soft in `backend/src/routes/speeches.ts`
   - Input/Return: `permanent=false`; Return: 200 message
   - Logic: isDeleted=true; deletedAt; retainedUntil = now + dataRetentionDays
   - Reference: Appendix C — Soft Delete 1–7
@@ -653,7 +653,7 @@ Independent Test Criteria: PATCH updates fields; DELETE soft/permanent; restore 
   - Done when: Integration tests pass
   - File: backend/src/routes/speeches.ts
 
-- [ ] T119 [US4] DELETE permanent in `backend/src/routes/speeches.ts`
+- [X] T119 [US4] DELETE permanent in `backend/src/routes/speeches.ts`
   - Input/Return: `permanent=true`; Return: 200 message
   - Logic: transaction; delete job; delete blob; delete feedback; delete speech
   - Reference: Appendix C — Permanent Delete 1–7

@@ -199,3 +199,119 @@ router.get('/api/speeches/:id/audio-url', correlationIdMw, authenticate, async (
 });
 
 export default router;
+
+// PATCH /api/speeches/:id — update title/description
+router.patch('/api/speeches/:id', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const user = (req as any).user;
+    const { title, description } = req.body as any;
+    const speech = await Speech.findOne({ id: req.params.id, isDeleted: false } as any);
+    if (!speech) return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    if (!user || speech.userId !== user.userId) return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
+
+    if (title !== undefined) {
+      if (typeof title !== 'string' || title.trim().length === 0 || title.length > 200) {
+        return res.status(400).json({ error: { message: 'Title must be 1-200 characters' }, correlationId: cid });
+      }
+      (speech as any).title = title;
+    }
+    if (description !== undefined) {
+      if (description !== null && (typeof description !== 'string' || description.length > 1000)) {
+        return res.status(400).json({ error: { message: 'Description must be <= 1000 characters' }, correlationId: cid });
+      }
+      (speech as any).description = description;
+    }
+    (speech as any).updatedAt = new Date();
+    await speech.save();
+    logger.info({ speechId: speech.id }, 'Speech updated');
+    return res.status(200).json({ correlationId: cid, speech });
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});
+
+// DELETE /api/speeches/:id — soft delete by default; permanent if query permanent=true
+router.delete('/api/speeches/:id', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const user = (req as any).user;
+    const permanent = String(req.query.permanent || 'false') === 'true';
+    const speech = await Speech.findOne({ id: req.params.id } as any);
+    if (!speech) return res.status(404).json({ error: { message: 'Speech not found' }, correlationId: cid });
+    if (!user || speech.userId !== user.userId) return res.status(403).json({ error: { message: 'Forbidden' }, correlationId: cid });
+
+    if (!permanent) {
+      (speech as any).isDeleted = true;
+      (speech as any).deletedAt = new Date();
+      const retentionDays = 30;
+      (speech as any).retainedUntil = new Date(Date.now() + retentionDays * 24 * 60 * 60 * 1000);
+      (speech as any).updatedAt = new Date();
+      await speech.save();
+      logger.info({ speechId: speech.id }, 'Speech soft-deleted');
+      return res.status(200).json({ correlationId: cid, message: 'Speech marked for deletion' });
+    }
+
+    // Permanent delete: delete blob (if any), delete job, then delete speech
+    try {
+      if ((speech as any).audioMetadata?.filePath) {
+        await deleteAudio((speech as any).audioMetadata.filePath, cid);
+      }
+    } catch (delErr: any) {
+      logger.error({ err: delErr?.message }, 'Blob delete failed during permanent delete');
+    }
+
+    try { await ProcessingJob.deleteOne({ speechId: (speech as any).id } as any); } catch (e) { /* ignore */ }
+    await Speech.deleteOne({ id: (speech as any).id } as any);
+    logger.info({ speechId: (speech as any).id }, 'Speech permanently deleted');
+    return res.status(200).json({ correlationId: cid, message: 'Speech permanently deleted' });
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});
+
+// GET /api/speeches — list with pagination and optional filters
+router.get('/api/speeches', correlationIdMw, authenticate, async (req: Request, res: Response) => {
+  const cid = (req as any).correlationId as string;
+  const logger = withCorrelationId(cid);
+  try {
+    const user = (req as any).user;
+    const page = Math.max(1, parseInt(String(req.query.page || '1'), 10));
+    const limit = Math.max(1, Math.min(100, parseInt(String(req.query.limit || '20'), 10)));
+    const status = req.query.status as string | undefined;
+    const mode = req.query.mode as string | undefined;
+    const includeDeleted = String(req.query.includeDeleted || 'false') === 'true';
+
+    const filter: any = { userId: user.userId };
+    if (!includeDeleted) filter.isDeleted = false;
+    if (status && typeof status === 'string') filter.status = status;
+    if (mode && (mode === 'practice' || mode === 'evaluation')) filter.mode = mode;
+
+    const skip = (page - 1) * limit;
+    const [speeches, total] = await Promise.all([
+      Speech.find(filter as any)
+        .sort({ createdAt: -1 } as any)
+        .skip(skip)
+        .limit(limit)
+        .select('-transcript.text' as any),
+      Speech.countDocuments(filter as any),
+    ]);
+
+    logger.info({ count: speeches.length, page, limit }, 'List speeches');
+    return res.status(200).json({
+      correlationId: cid,
+      speeches,
+      pagination: { page, limit, totalCount: total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (err: any) {
+    const status = err.statusCode || 500;
+    const message = err.message || 'Internal Server Error';
+    return res.status(status).json({ error: { message }, correlationId: cid });
+  }
+});

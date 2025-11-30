@@ -96,3 +96,37 @@ export async function getAudioUrl(token: string, id: string, ttlSeconds?: number
   });
   return res.data as AudioUrlResponse;
 }
+
+export async function listSpeeches(
+  token: string,
+  params?: { page?: number; limit?: number; status?: string; mode?: 'practice' | 'evaluation'; includeDeleted?: boolean }
+): Promise<{ speeches: Speech[]; pagination: { page: number; limit: number; totalCount: number; totalPages: number } }> {
+  const res = await apiClient.get('/api/speeches', {
+    headers: { Authorization: `Bearer ${token}` },
+    params,
+  });
+  return res.data as any;
+}
+
+export async function updateSpeech(
+  token: string,
+  id: string,
+  payload: { title?: string; description?: string | null }
+): Promise<Speech> {
+  const res = await apiClient.patch(`/api/speeches/${id}`, payload, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data.speech as Speech;
+}
+
+export async function deleteSpeech(
+  token: string,
+  id: string,
+  opts?: { permanent?: boolean }
+): Promise<{ message: string }> {
+  const res = await apiClient.delete(`/api/speeches/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    params: { permanent: opts?.permanent ? 'true' : 'false' },
+  });
+  return res.data as any;
+}
