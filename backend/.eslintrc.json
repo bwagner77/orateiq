@@ -10,6 +10,18 @@
     "sourceType": "module"
   },
   "rules": {
-    "import/order": ["warn", { "alphabetize": { "order": "asc", "caseInsensitive": true } }]
+    "import/order": ["warn", { "alphabetize": { "order": "asc", "caseInsensitive": true } }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@azure/storage-blob",
+            "message": "Direct SDK usage restricted; use service adapter (azureStorageService)."
+          }
+        ],
+        "patterns": ["@azure/*"]
+      }
+    ]
   }
 }

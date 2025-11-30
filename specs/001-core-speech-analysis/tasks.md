@@ -813,7 +813,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
 Goal: Observability, security, performance, UX polish.
 Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components ready.
 
-- [ ] T146 [P] Enforce SAS TTL max in `backend/src/services/azureStorageService.ts`
+- [X] T146 [P] Enforce SAS TTL max in `backend/src/services/azureStorageService.ts`
   - Input/Return: `ttlSeconds`; Return: clamped value
   - Logic: cap at 3600; warn if exceeded
   - Reference: Appendix C — audio-url; Plan — Security
@@ -821,7 +821,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: Unit tests pass
   - File: backend/src/services/azureStorageService.ts
 
-- [ ] T147 [P] Add structured logging across routes/services in `backend/src/utils/logger.ts`
+- [X] T147 [P] Add structured logging across routes/services in `backend/src/utils/logger.ts`
   - Input/Return: log fields; Return: consistent output
   - Logic: add correlationId, userId, speechId in context
   - Reference: Plan — Observability
@@ -908,7 +908,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: Pipeline runs on PR/push
   - File: .github/workflows/tests.yml
 
-- [ ] T157 [P] Backend package scripts for gates in `backend/package.json`
+- [X] T157 [P] Backend package scripts for gates in `backend/package.json`
   - Input/Return: n/a; Return: scripts `format:check`, `format:fix`, `lint`, `test:coverage`
   - Logic: add Prettier/ESLint and Jest coverage
   - Reference: Constitution I/II
@@ -916,7 +916,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: CI uses scripts
   - File: backend/package.json
 
-- [ ] T158 [P] Frontend package scripts for gates in `frontend/package.json`
+- [X] T158 [P] Frontend package scripts for gates in `frontend/package.json`
   - Input/Return: n/a; Return: scripts `format:check`, `format:fix`, `lint`, `test:coverage`
   - Logic: add Prettier/ESLint and Vitest coverage
   - Reference: Constitution I/II
@@ -924,7 +924,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: CI uses scripts
   - File: frontend/package.json
 
-- [ ] T159 Backend Jest coverage thresholds in `backend/jest.config.js`
+- [X] T159 Backend Jest coverage thresholds in `backend/jest.config.js`
   - Input/Return: n/a; Return: enforced ≥80% coverage
   - Logic: add `coverageThreshold` for critical paths
   - Reference: Constitution II
@@ -932,7 +932,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: CI fails under 80%
   - File: backend/jest.config.js
 
-- [ ] T160 Frontend Vitest coverage config in `frontend/vitest.config.ts`
+- [X] T160 Frontend Vitest coverage config in `frontend/vitest.config.ts`
   - Input/Return: n/a; Return: enforced ≥80% coverage
   - Logic: enable coverage and thresholds
   - Reference: Constitution II
@@ -1068,7 +1068,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: all green
   - File: backend/tests/integration/api/speeches.audio-url.test.ts
 
-- [ ] T177 ESLint import boundary rules in `backend/.eslintrc.json`
+- [X] T177 ESLint import boundary rules in `backend/.eslintrc.json`
   - Input/Return: n/a; Return: rule prevents provider SDK outside adapters
   - Logic: `no-restricted-imports` for `@azure/*` and OpenAI SDK
   - Reference: Constitution V
@@ -1092,7 +1092,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: present in file
   - File: backend/.env.example
 
-- [ ] T180 Update list endpoint tests for transcript exclusion in `backend/tests/integration/api/speeches.test.ts`
+- [X] T180 Update list endpoint tests for transcript exclusion in `backend/tests/integration/api/speeches.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: ensure list excludes `transcript.text`
   - Reference: Appendix C — GET list

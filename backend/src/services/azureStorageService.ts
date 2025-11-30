@@ -46,6 +46,11 @@ export async function generateSasUrl(blobName: string, ttlSeconds = 600, correla
       logger.warn({}, 'Storage: using LOCAL mock URL');
       return localStorageAdapter.generateSasUrl(blobName, ttlSeconds, correlationId);
     }
+    // Enforce TTL bounds (T146): min 300s, max 900 preferred, hard cap 3600
+    if (typeof ttlSeconds !== 'number' || Number.isNaN(ttlSeconds)) ttlSeconds = 600;
+    if (ttlSeconds < 300) ttlSeconds = 300;
+    if (ttlSeconds > 3600) ttlSeconds = 3600;
+    if (ttlSeconds > 900) ttlSeconds = 900; // preferred window
     const conn = process.env.AZURE_STORAGE_CONNECTION_STRING;
     const containerName = process.env.AZURE_STORAGE_CONTAINER_NAME || 'speech-audio';
     if (!conn) throw new Error('AZURE_STORAGE_CONNECTION_STRING not configured');
