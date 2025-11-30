@@ -1,0 +1,50 @@
+version: '3.9'
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+
+  backend-api:
+    build:
+      context: ./backend
+    command: npm run dev
+    environment:
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongodb:27017/speech_trainer
+      - JWT_SECRET=local-dev-secret-please-change
+    ports:
+      - '3000:3000'
+    depends_on:
+      - mongodb
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  backend-worker:
+    build:
+      context: ./backend
+    command: node dist/server.js
+    depends_on:
+      - mongodb
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    build:
+      context: ./frontend
+    command: npm run dev
+    environment:
+      - VITE_API_BASE_URL=http://localhost:3000
+    ports:
+      - '5173:5173'
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  mongo_data:
