@@ -566,7 +566,7 @@ Independent Test Criteria: Feedback document created; GET returns object; UI ren
   - Done when: Unit tests pass
   - File: backend/src/models/AIFeedback.ts
 
-- [ ] T103 [P] [US3] AzureOpenAIService.chatCompletions() in `backend/src/services/azureOpenAIService.ts`
+- [X] T103 [P] [US3] AzureOpenAIService.chatCompletions() in `backend/src/services/azureOpenAIService.ts`
   - Input/Return: `{ systemPrompt, userPrompt, temperature?, maxTokens? }`; Return: `{ content, model }`
   - Logic: call Azure OpenAI; request JSON response
   - Reference: Appendix B — generateAIFeedback step 10
