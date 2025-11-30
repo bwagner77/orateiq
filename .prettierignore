@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+coverage/
+backend/dist/
+frontend/dist/
+backend/coverage/
+frontend/coverage/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

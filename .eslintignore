@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+coverage/
+backend/dist/
+frontend/dist/
+backend/coverage/
+frontend/coverage/
+**/*.min.js

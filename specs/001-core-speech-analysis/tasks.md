@@ -18,7 +18,7 @@ Implementation Strategy
 Goal: Initialize backend, frontend, tests, and Docker.
 Independent Test Criteria: Backend health 200; frontend dev server runs.
 
-- [ ] T001 Create backend project scaffolding in `backend/`
+- [X] T001 Create backend project scaffolding in `backend/`
   - Input/Return: n/a; Return: runnable project
   - Logic: Init Node+TS; add tsconfig, package.json scripts
   - Reference: Appendix F — env; Plan — file list
@@ -26,7 +26,7 @@ Independent Test Criteria: Backend health 200; frontend dev server runs.
   - Done when: Backend builds and starts locally
   - File: backend/
 
-- [ ] T002 Create frontend project scaffolding in `frontend/`
+- [X] T002 Create frontend project scaffolding in `frontend/`
   - Input/Return: n/a; Return: runnable project
   - Logic: Init React+Vite+TS; add Tailwind config
   - Reference: Appendix D — components/hooks; Plan — file list
@@ -34,7 +34,7 @@ Independent Test Criteria: Backend health 200; frontend dev server runs.
   - Done when: Frontend dev server runs
   - File: frontend/
 
-- [ ] T003 Add Docker Compose services in `docker-compose.yml`
+- [X] T003 Add Docker Compose services in `docker-compose.yml`
   - Input/Return: n/a; Return: compose services up
   - Logic: mongodb, backend-api, backend-worker, frontend services
   - Reference: Plan — Docker and DevOps Configuration
@@ -42,7 +42,7 @@ Independent Test Criteria: Backend health 200; frontend dev server runs.
   - Done when: All containers healthy
   - File: docker-compose.yml
 
-- [ ] T004 Configure ESLint/Prettier in `backend/.eslintrc.json`, `frontend/.eslintrc.json`
+- [X] T004 Configure ESLint/Prettier in `backend/.eslintrc.json`, `frontend/.eslintrc.json`
   - Input/Return: n/a; Return: lintable projects
   - Logic: Add rules and scripts; Prettier config
   - Reference: Plan — DevOps Configuration
@@ -50,7 +50,7 @@ Independent Test Criteria: Backend health 200; frontend dev server runs.
   - Done when: Lint passes with no errors
   - File: backend/.eslintrc.json, frontend/.eslintrc.json
 
-- [ ] T005 Configure Jest/Vitest in `backend/jest.config.js`, `frontend/vitest.config.ts`
+- [X] T005 Configure Jest/Vitest in `backend/jest.config.js`, `frontend/vitest.config.ts`
   - Input/Return: n/a; Return: test runners configured
   - Logic: Setup ts-jest for backend; RTL for frontend
   - Reference: Appendix E — Testing Specifications
@@ -58,7 +58,7 @@ Independent Test Criteria: Backend health 200; frontend dev server runs.
   - Done when: Test commands succeed
   - File: backend/jest.config.js, frontend/vitest.config.ts
 
-- [ ] T006 Add environment examples in `backend/.env.example`, `frontend/.env.example`
+- [X] T006 Add environment examples in `backend/.env.example`, `frontend/.env.example`
   - Input/Return: n/a; Return: env example files
   - Logic: Populate keys per Appendix F
   - Reference: Appendix F — Backend/Frontend env
@@ -73,7 +73,7 @@ Independent Test Criteria: Backend health 200; frontend dev server runs.
 Goal: Core infrastructure shared by all stories.
 Independent Test Criteria: DB connects; auth guards routes; logs have correlationId.
 
-- [ ] T007 [P] Implement MongoDB connection in `backend/src/config/db.ts`
+- [X] T007 [P] Implement MongoDB connection in `backend/src/config/db.ts`
   - Input/Return: `uri: string`; Return: `mongoose.Connection`
   - Logic: Connect with retry/backoff; export connection
   - Reference: General plan — Backend config
@@ -81,7 +81,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: App boots and connects reliably
   - File: backend/src/config/db.ts
 
-- [ ] T008 [P] Implement env loader in `backend/src/config/env.ts`
+- [X] T008 [P] Implement env loader in `backend/src/config/env.ts`
   - Input/Return: n/a; Return: typed config object
   - Logic: Load from process.env; validate required keys
   - Reference: Appendix F — env vars
@@ -89,7 +89,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: Services consume typed env
   - File: backend/src/config/env.ts
 
-- [ ] T009 [P] Implement logger with correlationId in `backend/src/utils/logger.ts`
+- [X] T009 [P] Implement logger with correlationId in `backend/src/utils/logger.ts`
   - Input/Return: `correlationId?: string`; Return: logger instance
   - Logic: pino with base fields; child logger per request
   - Reference: Plan — Observability
@@ -97,7 +97,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: Routes/services emit structured logs
   - File: backend/src/utils/logger.ts
 
-- [ ] T010 Implement Express app in `backend/src/app.ts`
+- [X] T010 Implement Express app in `backend/src/app.ts`
   - Input/Return: n/a; Return: `Express.Application`
   - Logic: mount middlewares and routes; health endpoint
   - Reference: Plan — Project structure
@@ -113,7 +113,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: Protected routes require auth
   - File: backend/src/middleware/authenticate.ts
 
-- [ ] T012 [P] Implement correlationId middleware in `backend/src/middleware/correlationId.ts`
+- [X] T012 [P] Implement correlationId middleware in `backend/src/middleware/correlationId.ts`
   - Input/Return: `req,res,next`; Return: `void`
   - Logic: Generate/propagate correlationId; attach to req and logger
   - Reference: Plan — Observability
@@ -121,7 +121,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: Logs include correlationId
   - File: backend/src/middleware/correlationId.ts
 
-- [ ] T013 [P] Implement error handler in `backend/src/middleware/errorHandler.ts`
+- [X] T013 [P] Implement error handler in `backend/src/middleware/errorHandler.ts`
   - Input/Return: `err,req,res,next`; Return: `void`
   - Logic: Standardize 4xx/5xx payload; log errors
   - Reference: Plan — Middleware
@@ -129,7 +129,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: Consistent error payloads
   - File: backend/src/middleware/errorHandler.ts
 
-- [ ] T014 Wire server bootstrap in `backend/src/server.ts`
+- [X] T014 Wire server bootstrap in `backend/src/server.ts`
   - Input/Return: n/a; Return: HTTP server instance
   - Logic: Load env; connect DB; start app
   - Reference: Plan — Project structure
@@ -137,7 +137,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: Server listens and logs
   - File: backend/src/server.ts
 
-- [ ] T015 [P] Implement API client base in `frontend/src/api/client.ts`
+- [X] T015 [P] Implement API client base in `frontend/src/api/client.ts`
   - Input/Return: baseURL; Return: axios instance
   - Logic: Set interceptors; error handling
   - Reference: Appendix D — hooks/pages
@@ -145,7 +145,7 @@ Independent Test Criteria: DB connects; auth guards routes; logs have correlatio
   - Done when: Clients reuse base
   - File: frontend/src/api/client.ts
 
-- [ ] T016 [P] Implement format utils in `frontend/src/utils/formatDate.ts`, `frontend/src/utils/formatDuration.ts`
+- [X] T016 [P] Implement format utils in `frontend/src/utils/formatDate.ts`, `frontend/src/utils/formatDuration.ts`
   - Input/Return: date|seconds; Return: formatted strings
   - Logic: locale date; mm:ss duration
   - Reference: Appendix D — components
@@ -858,7 +858,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
 Goal: Apply CI gates, health/readiness endpoints, normalize audio-url response, centralize constants, notification service, performance instrumentation, a11y tests, and recording flow.
 Independent Test Criteria: CI fails on lint/format/coverage violations; health/ready endpoints respond correctly; audio-url fields consistent; constants used across code; notifications stubbed; timing logs present; a11y tests pass; recording modal works.
 
-- [ ] T156 [P] CI workflow with format/lint/coverage gates in `.github/workflows/tests.yml`
+- [X] T156 [P] CI workflow with format/lint/coverage gates in `.github/workflows/tests.yml`
   - Input/Return: n/a; Return: CI pipeline enforcing gates
   - Logic: add jobs for backend/frontend; run `format:check`, `lint`, `test:coverage`
   - Reference: Constitution I/II; Analysis C1, C2
@@ -898,7 +898,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: CI fails under 80%
   - File: frontend/vitest.config.ts
 
-- [ ] T161 Health/Ready endpoints in `backend/src/routes/health.ts`
+- [X] T161 Health/Ready endpoints in `backend/src/routes/health.ts`
   - Input/Return: n/a; Return: `/health` 200, `/ready` 200/503
   - Logic: DB and adapter readiness checks
   - Reference: Constitution VII
@@ -914,7 +914,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: app serves endpoints
   - File: backend/src/app.ts
 
-- [ ] T163 Health endpoint tests in `backend/tests/integration/api/health.test.ts`
+- [X] T163 Health endpoint tests in `backend/tests/integration/api/health.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: `/health` 200; `/ready` 200 when DB ok; `/ready` 503 on failure
   - Reference: Constitution VII

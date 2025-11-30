@@ -1763,5 +1763,5 @@ EMAIL_PASS=your-app-password
 ### Frontend .env.example
 
 ```
-VITE_API_BASE_URL=http://localhost:3000
+VITE_API_BASE_URL=http://localhost:3001
 ```

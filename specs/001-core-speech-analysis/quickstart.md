@@ -28,7 +28,7 @@ Open `http://localhost:5173`.
 ## API Smoke Test
 ```powershell
 # Check health (if implemented) or list endpoint
-Invoke-WebRequest -UseBasicParsing http://localhost:3000/api/speeches | Select-Object -ExpandProperty StatusCode
+Invoke-WebRequest -UseBasicParsing http://localhost:3001/api/speeches | Select-Object -ExpandProperty StatusCode
 ```
 
 ## Development Notes
