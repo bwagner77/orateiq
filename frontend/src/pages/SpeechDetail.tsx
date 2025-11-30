@@ -65,6 +65,8 @@ export default function SpeechDetail() {
     );
   }
 
+  const feedbackLoading = speech.status !== 'feedback_ready';
+
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -78,8 +80,12 @@ export default function SpeechDetail() {
 
       {speech.transcript && <TranscriptView transcript={speech.transcript as any} />}
 
-      {/* In US1, feedback may be absent until US2. Keep placeholder conditional. */}
-      {(speech as any).feedback && <FeedbackPanel feedback={(speech as any).feedback} />}
+      {/* Feedback display with loading and mode-driven layout */}
+      <FeedbackPanel
+        feedback={(speech as any).aiFeedback as any}
+        mode={(speech as any).mode || 'practice'}
+        loading={feedbackLoading}
+      />
 
       {statusData?.error && (
         <div className="text-sm text-red-600">Processing error: {statusData.error}</div>

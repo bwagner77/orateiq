@@ -7,6 +7,7 @@ export type Speech = {
   description?: string | null;
   recordDate: string;
   status: string;
+  mode?: 'practice' | 'evaluation';
   audioMetadata?: {
     filePath: string;
     format: 'MP3' | 'WAV' | 'M4A' | 'OGG' | 'WEBM';
@@ -17,9 +18,25 @@ export type Speech = {
   } | null;
   transcript?: any | null;
   speechAnalysis?: any | null;
+  aiFeedback?: {
+    overallScore?: number;
+    pacingScore?: number;
+    toneScore?: number;
+    clarityScore?: number;
+    sentimentScore?: number;
+    languageComplexity?: number;
+    comments?: string;
+    strengths?: string[];
+    improvements?: string[];
+    recommendations?: string[];
+    modelVersion?: string;
+    generatedAt?: string;
+    error?: string | null;
+  } | null;
   lastStageTimestamps?: Record<string, string>;
   createdAt: string;
   updatedAt: string;
+  completedAt?: string | null;
 };
 
 export type StatusResponse = {
