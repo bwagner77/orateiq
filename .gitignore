@@ -11,6 +11,9 @@ pnpm-debug.log*
 coverage/
 .tmp/
 .env*
+!.env.example
+backend/.env*
+frontend/.env*
 
 # TypeScript
 *.tsbuildinfo
@@ -30,13 +33,21 @@ Thumbs.db
 backend/node_modules/
 backend/dist/
 backend/build/
+backend/coverage/
+backend/tmp/
+backend/storage/
 frontend/node_modules/
 frontend/dist/
 frontend/build/
+frontend/coverage/
+frontend/src/__tests__/snapshots/
 
 # Docker
 Dockerfile*
 .dockerignore
+docker-compose.override.yml
+**/.DS_Store
+**/Thumbs.db
 
 # Jest/Vitest
 jest-results.json

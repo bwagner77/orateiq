@@ -19,9 +19,7 @@ export default function RecordingModal({ open, onClose, onSuccess }: Props) {
 
   const rec = useRecorder({ maxDurationSeconds: 900 });
 
-  const totalBlob = rec.audioChunks.length
-    ? new Blob(rec.audioChunks, { type: 'audio/webm' })
-    : null;
+  const totalBlob = rec.audioChunks.length ? new Blob(rec.audioChunks, { type: 'audio/webm' }) : null;
 
   const footer = (
     <div className="flex items-center justify-between w-full">
@@ -62,7 +60,7 @@ export default function RecordingModal({ open, onClose, onSuccess }: Props) {
                 onClose();
               } catch (e: any) {
                 console.error('[RecordingModal] Upload error:', e);
-                const errorMessage = e?.response?.data?.error || e?.message || 'Failed to convert or upload. Try again or use Upload.';
+                const errorMessage = e?.response?.data?.error?.message || e?.message || 'Failed to convert or upload. Try again or use Upload.';
                 setError(errorMessage);
               } finally {
                 setUploading(false);
@@ -188,7 +186,7 @@ export default function RecordingModal({ open, onClose, onSuccess }: Props) {
           </div>
         )}
 
-        {/* Title and Description Form - only show after recording */}
+        {/* Title and Description Form - show after recording or when unsupported fallback */}
         {(!rec.supported || totalBlob) && (
           <>
             <div>

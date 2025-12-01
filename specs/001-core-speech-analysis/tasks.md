@@ -734,7 +734,7 @@ Independent Test Criteria: Register/login issues tokens; refresh rotates; protec
 Goal: Backend/worker/frontend tests with scripts.
 Independent Test Criteria: All tests pass locally; CI runs tests.
 
-- [ ] T131 [P] Backend unit tests for QueueService in `backend/tests/unit/services/queueService.test.ts`
+- [X] T131 [P] Backend unit tests for QueueService in `backend/tests/unit/services/queueService.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: enqueue/claim/complete/fail/findStuck/reset
   - Reference: Appendix E — queueService.test.ts
@@ -790,7 +790,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: All green
   - File: frontend/src/__tests__/components/
 
-- [ ] T138 Wire test scripts in `backend/package.json`, `frontend/package.json`
+- [X] T138 Wire test scripts in `backend/package.json`, `frontend/package.json`
   - Input/Return: n/a; Return: runnable scripts
   - Logic: add `test`, `test:watch`, `coverage`
   - Reference: Appendix E — Testing
@@ -853,7 +853,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: Used in pages
   - File: frontend/src/components/ErrorMessage.tsx
 
-- [ ] T151 [P] Backend Dockerfile in `backend/Dockerfile`
+- [X] T151 [P] Backend Dockerfile in `backend/Dockerfile`
   - Input/Return: n/a; Return: optimized image
   - Logic: Node 20 alpine multi-stage; install-only vs runtime
   - Reference: Plan — Docker
@@ -861,7 +861,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: Image size reasonable
   - File: backend/Dockerfile
 
-- [ ] T152 [P] Frontend Dockerfile in `frontend/Dockerfile`
+- [X] T152 [P] Frontend Dockerfile in `frontend/Dockerfile`
   - Input/Return: n/a; Return: optimized image
   - Logic: build stage; nginx serve
   - Reference: Plan — Docker
@@ -877,7 +877,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: UX refined
   - File: frontend/src/
 
-- [ ] T154 Security hardening: validate TTL and ownership checks in `backend/src/routes/*`
+- [X] T154 Security hardening: validate TTL and ownership checks in `backend/src/routes/*`
   - Input/Return: requests; Return: safer endpoints
   - Logic: enforce ownership consistently; clamp TTL
   - Reference: Appendix C — endpoints
@@ -1036,7 +1036,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: CI green
   - File: frontend/src/__tests__/pages/RecordingDetail.a11y.test.tsx
 
-- [ ] T173 Implement `RecordingModal` in `frontend/src/components/RecordingModal.tsx`
+- [X] T173 Implement `RecordingModal` in `frontend/src/components/RecordingModal.tsx`
   - Input/Return: props; Return: modal UI and recording controls
   - Logic: integrate `useRecorder`; produce webm; upload via API
   - Reference: Appendix D — RecordingModal; US1
@@ -1044,7 +1044,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: modal operates end-to-end
   - File: frontend/src/components/RecordingModal.tsx
 
-- [ ] T174 Enhance `useRecorder` support/fallback in `frontend/src/hooks/useRecorder.ts`
+- [X] T174 Enhance `useRecorder` support/fallback in `frontend/src/hooks/useRecorder.ts`
   - Input/Return: options; Return: recording control API
   - Logic: detect MediaRecorder; graceful fallback to Upload
   - Reference: Appendix D — useRecorder; Edge cases
@@ -1052,7 +1052,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: tests pass
   - File: frontend/src/hooks/useRecorder.ts
 
-- [ ] T175 Dashboard integrates RecordingModal in `frontend/src/pages/Dashboard.tsx`
+- [X] T175 Dashboard integrates RecordingModal in `frontend/src/pages/Dashboard.tsx`
   - Input/Return: n/a; Return: Record button opens modal
   - Logic: wire modal open/close; upload after stop
   - Reference: Appendix D — Dashboard
@@ -1060,7 +1060,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: integration works
   - File: frontend/src/pages/Dashboard.tsx
 
-- [ ] T176 Audio URL endpoint tests updated in `backend/tests/integration/api/speeches.audio-url.test.ts`
+- [X] T176 Audio URL endpoint tests updated in `backend/tests/integration/api/speeches.audio-url.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: expect `{ url, expiresAt, ttlSeconds }`
   - Reference: FR-158–FR-161

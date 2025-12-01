@@ -40,7 +40,10 @@ export function useRecorder(options: UseRecorderOptions = {}): UseRecorder {
     if (!supported) throw new Error('Recording not supported');
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     streamRef.current = stream;
-    const mr = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+    let mimeType = 'audio/webm';
+    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mimeType = 'audio/webm;codecs=opus';
+    // Allow browser to choose if wav unsupported
+    const mr = new MediaRecorder(stream, { mimeType });
     mediaRecorderRef.current = mr;
 
     // Reset state
@@ -76,18 +79,20 @@ export function useRecorder(options: UseRecorderOptions = {}): UseRecorder {
   }, [clearTimer, options, supported]);
 
   const pause = useCallback(() => {
-    mediaRecorderRef.current?.pause();
+    if (!recording || paused) return;
+    try { mediaRecorderRef.current?.pause(); } catch {}
     setPaused(true);
-  }, []);
+  }, [paused, recording]);
 
   const resume = useCallback(() => {
-    mediaRecorderRef.current?.resume();
+    if (!recording || !paused) return;
+    try { mediaRecorderRef.current?.resume(); } catch {}
     setPaused(false);
-  }, []);
+  }, [paused, recording]);
 
   const stop = useCallback(() => {
     clearTimer();
-    mediaRecorderRef.current?.stop();
+    try { mediaRecorderRef.current?.stop(); } catch {}
     streamRef.current?.getTracks().forEach((t) => t.stop());
     mediaRecorderRef.current = null;
     streamRef.current = null;
@@ -96,7 +101,6 @@ export function useRecorder(options: UseRecorderOptions = {}): UseRecorder {
   }, [clearTimer]);
 
   const reset = useCallback(() => {
-    // Stop any active recording without emitting extra chunks
     if (mediaRecorderRef.current && recording) {
       try { mediaRecorderRef.current.stop(); } catch {}
     }

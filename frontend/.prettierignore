@@ -5,3 +5,9 @@ coverage/
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
+**/*.map
+**/*.d.ts
+vitest.config.ts
+tailwind.config.js
+postcss.config.js
+src/__tests__/

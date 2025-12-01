@@ -2,4 +2,10 @@ node_modules/
 dist/
 build/
 coverage/
+tmp/
+storage/
 *.min.js
+**/*.d.ts
+**/*.map
+jest.config.js
+vitest.config.ts

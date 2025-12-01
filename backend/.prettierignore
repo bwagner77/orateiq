@@ -2,6 +2,11 @@ node_modules/
 dist/
 build/
 coverage/
+tmp/
+storage/
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
+**/*.map
+**/*.d.ts
+jest.config.js

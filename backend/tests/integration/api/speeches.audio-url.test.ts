@@ -28,7 +28,7 @@ describe('GET /api/speeches/:id/audio-url', () => {
     (generateSasUrl as jest.Mock).mockResolvedValue('https://blob/url?sas=abc');
   });
 
-  it('returns 200 with default TTL', async () => {
+  it('returns 200 with default TTL (600 clamped within range)', async () => {
     const app = createApp();
     const token = makeToken('user-123');
     (Speech.findOne as jest.Mock).mockReturnValue({ select: jest.fn().mockResolvedValue({ id: 'sp-1', userId: 'user-123', audioMetadata: { filePath: 'blob-abc' } }) });
@@ -38,23 +38,37 @@ describe('GET /api/speeches/:id/audio-url', () => {
     expect(res.body.ttlSeconds).toBe(600); // default then clamped to 600 or 900 depending
     expect(res.body.expiresAt).toBeDefined();
     expect(res.body.correlationId).toBeDefined();
+    const expDate = new Date(res.body.expiresAt).getTime();
+    const now = Date.now();
+    expect(expDate - now).toBeGreaterThanOrEqual(599000); // ~600s minus processing
+    expect(expDate - now).toBeLessThanOrEqual(601000);
   });
 
-  it('returns 200 with custom TTL within range', async () => {
+  it('returns 200 with custom TTL within preferred range', async () => {
     const app = createApp();
     const token = makeToken('user-123');
     (Speech.findOne as jest.Mock).mockReturnValue({ select: jest.fn().mockResolvedValue({ id: 'sp-1', userId: 'user-123', audioMetadata: { filePath: 'blob-abc' } }) });
     const res = await request(app).get('/api/speeches/sp-1/audio-url?ttlSeconds=700').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.ttlSeconds).toBe(700);
+    expect(res.body.url).toContain('sas=abc');
+    expect(res.body.expiresAt).toBeDefined();
   });
 
-  it('returns 400 when TTL out of allowed range', async () => {
+  it('returns 400 when TTL below minimum', async () => {
     const app = createApp();
     const token = makeToken('user-123');
     (Speech.findOne as jest.Mock).mockResolvedValue({ id: 'sp-1', userId: 'user-123', audioMetadata: { filePath: 'blob-abc' } });
     const res = await request(app).get('/api/speeches/sp-1/audio-url?ttlSeconds=100').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(400);
+  });
+  it('caps TTL above preferred max to 900', async () => {
+    const app = createApp();
+    const token = makeToken('user-123');
+    (Speech.findOne as jest.Mock).mockReturnValue({ select: jest.fn().mockResolvedValue({ id: 'sp-1', userId: 'user-123', audioMetadata: { filePath: 'blob-abc' } }) });
+    const res = await request(app).get('/api/speeches/sp-1/audio-url?ttlSeconds=1200').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.ttlSeconds).toBe(900); // capped
   });
 
   it('returns 404 when speech not found', async () => {
