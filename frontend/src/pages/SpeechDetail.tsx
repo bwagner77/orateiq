@@ -93,7 +93,7 @@ export default function SpeechDetail() {
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-slate-600 text-white hover:bg-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-300 transition shadow-sm w-full sm:w-auto"
+          className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-md bg-slate-600 text-white hover:bg-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-300 transition shadow-sm w-full sm:w-auto"
           aria-label="Back to Dashboard"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4" aria-hidden="true">
@@ -102,7 +102,7 @@ export default function SpeechDetail() {
           <span>Back to Dashboard</span>
         </button>
         <button
-          className="px-4 py-2 rounded-md bg-slate-600 text-white hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium w-full sm:w-auto"
+          className="inline-flex items-center justify-center px-4 h-10 rounded-md bg-slate-600 text-white hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium w-full sm:w-auto"
           disabled={saving}
           onClick={async () => {
             const newTitle = window.prompt('Edit title', speech.title);
@@ -122,7 +122,7 @@ export default function SpeechDetail() {
           {saving ? 'Saving…' : 'Edit'}
         </button>
         <button
-          className="px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium w-full sm:w-auto"
+          className="inline-flex items-center justify-center px-4 h-10 rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium w-full sm:w-auto"
           disabled={deleting}
           onClick={() => setShowDeleteModal(true)}
         >
@@ -139,30 +139,35 @@ export default function SpeechDetail() {
 
       <AudioPlayer speechId={speech.id} />
 
-      {/* Removed duplicate TranscriptView to avoid double transcription section; keeping only bottom detailed block */}
+      {/* Combined Analysis & Transcription Panel */}
+      <div className="bg-white rounded-md shadow p-6">
+        <h2 className="text-xl font-semibold text-gray-900">Analysis & Transcription</h2>
 
-      {/* Feedback display with loading and mode-driven layout */}
-      <FeedbackPanel
-        feedback={(speech as any).aiFeedback as any}
-        mode={(speech as any).mode || 'practice'}
-        loading={feedbackLoading}
-      />
-
-      {statusData?.error && (
-        <div className="text-sm text-red-600">Processing error: {statusData.error}</div>
-      )}
-
-      {/* Transcription Section */}
-      {speech.transcript && (
-        <div className="bg-white rounded-md shadow p-6">
-          <h2 className="text-xl font-semibold mb-4 text-gray-900">Transcription</h2>
-          <div className="prose max-w-none">
-            <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
-              {typeof speech.transcript === 'string' ? (speech.transcript as any) : (speech.transcript as any)?.text || ''}
-            </p>
-          </div>
+        {/* Feedback display with loading and mode-driven layout */}
+        <div className="mt-4">
+          <FeedbackPanel
+            feedback={(speech as any).aiFeedback as any}
+            mode={(speech as any).mode || 'practice'}
+            loading={feedbackLoading}
+          />
         </div>
-      )}
+
+        {statusData?.error && (
+          <div className="text-sm text-red-600 mt-4">Processing error: {statusData.error}</div>
+        )}
+
+        {/* Divider to separate sections */}
+        {speech.transcript && (
+          <div className="border-t mt-6 pt-6">
+            <h3 className="text-lg font-semibold mb-4 text-gray-900">Transcription</h3>
+            <div className="prose max-w-none">
+              <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
+                {typeof speech.transcript === 'string' ? (speech.transcript as any) : (speech.transcript as any)?.text || ''}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
 
       <Modal
         open={showDeleteModal}

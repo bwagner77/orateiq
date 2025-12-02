@@ -133,7 +133,8 @@ export default function Dashboard() {
                       <div className="flex items-center justify-end gap-3 w-full">
                         {!sp['isDeleted'] && (
                           <button
-                            className="text-xs px-3 py-1.5 rounded border-2 border-blue-600 text-blue-600 bg-white hover:bg-blue-50 font-medium transition"
+                            aria-label="Delete"
+                            className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-slate-600 text-white hover:bg-slate-700 transition"
                             onClick={async (e) => {
                               e.stopPropagation();
                               if (!window.confirm('Delete this speech?')) return;
@@ -144,11 +145,20 @@ export default function Dashboard() {
                                 alert(err?.message || 'Delete failed');
                               }
                             }}
-                          >Delete</button>
+                          >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6" />
+                              <path d="M14 11v6" />
+                              <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+                            </svg>
+                          </button>
                         )}
                         {sp['isDeleted'] && (
                           <button
-                            className="text-xs px-3 py-1.5 rounded border-2 border-blue-600 text-blue-600 bg-white hover:bg-blue-50 font-medium transition"
+                            aria-label="Restore"
+                            className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-slate-600 text-white hover:bg-slate-700 transition"
                             onClick={async (e) => {
                               e.stopPropagation();
                               try {
@@ -158,7 +168,12 @@ export default function Dashboard() {
                                 alert(err?.message || 'Restore failed');
                               }
                             }}
-                          >Restore</button>
+                          >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M3 12a9 9 0 1 0 9-9" />
+                              <polyline points="3 3 3 12 12 12" />
+                            </svg>
+                          </button>
                         )}
                       </div>
                     </div>

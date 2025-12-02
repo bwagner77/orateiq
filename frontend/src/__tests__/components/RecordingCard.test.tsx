@@ -51,8 +51,8 @@ describe('RecordingCard', () => {
       </MemoryRouter>
     )
 
-    // Click Delete: should call onDelete
-    const deleteBtn = screen.getByText('Delete')
+    // Click Delete icon button: should call onDelete
+    const deleteBtn = screen.getByRole('button', { name: /delete/i })
     fireEvent.click(deleteBtn)
     expect(onDelete).toHaveBeenCalledTimes(1)
     expect(onDelete).toHaveBeenCalledWith(baseSpeech.id)
