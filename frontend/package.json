@@ -23,6 +23,7 @@
     "react-router-dom": "^7.9.6"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^1.6.0",
     "@testing-library/jest-dom": "^6.1.5",
     "@testing-library/react": "^14.0.0",
     "@types/react": "^18.3.8",
