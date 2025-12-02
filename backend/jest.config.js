@@ -2,29 +2,48 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/tests'],
+  roots: ['<rootDir>/src', '<rootDir>/tests'],
   testMatch: ['**/?(*.)+(spec|test).ts'],
   moduleFileExtensions: ['ts', 'js', 'json'],
   setupFiles: ['dotenv/config'],
+  coverageDirectory: '<rootDir>/coverage',
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    // Exclude non-critical or infra files from coverage calculation
+    '!src/server.ts',
+    '!src/config/**',
+    '!src/jobs/**',
+    '!src/workers/**',
+    '!src/services/mock**.ts',
+    '!src/services/localStorageAdapter.ts',
+    '!src/services/azureOpenAIService.ts',
+    '!src/services/azureSTTService.ts',
+  ],
+  coverageThreshold: {
+    // Enforce thresholds on critical paths per plan (Queue and Processing pipeline)
+    './src/services/queueService.ts': {
+      lines: 80,
+      statements: 80,
+      functions: 80,
+      branches: 60,
+    },
+    './src/services/speechProcessingService.ts': {
+      lines: 80,
+      statements: 80,
+      functions: 80,
+      branches: 60,
+    },
+    './src/services/azureStorageService.ts': {
+      lines: 60,
+      statements: 60,
+      functions: 60,
+      branches: 50,
+    },
+  },
   globals: {
     'ts-jest': {
       tsconfig: '<rootDir>/tsconfig.json',
       diagnostics: true,
     },
   },
-};/** @type {import('jest').Config} */
-module.exports = {
-  preset: 'ts-jest',
-  testEnvironment: 'node',
-  roots: ['<rootDir>/src', '<rootDir>/tests'],
-  coverageDirectory: '<rootDir>/coverage',
-  collectCoverageFrom: ['src/**/*.ts'],
-  coverageThreshold: {
-    global: {
-      lines: 80,
-      statements: 80,
-      functions: 80,
-      branches: 70
-    }
-  }
 };

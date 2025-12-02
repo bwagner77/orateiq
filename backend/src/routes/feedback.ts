@@ -31,7 +31,8 @@ router.get('/api/speeches/:speechId/feedback', correlationIdMw, authenticate, as
     // Try inline first then fallback to persisted AIFeedback document.
     let aiFeedback = (speech as any).aiFeedback || null;
     if (!aiFeedback) {
-      const doc = await AIFeedback.findOne({ speechId: speech.id }).lean();
+      const q: any = await AIFeedback.findOne({ speechId: speech.id });
+      const doc = q && typeof q.lean === 'function' ? await q.lean() : q;
       aiFeedback = doc || null;
     }
     if (!aiFeedback) {

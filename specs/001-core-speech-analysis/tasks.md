@@ -742,7 +742,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: All green
   - File: backend/tests/unit/services/queueService.test.ts
 
-- [ ] T132 [P] Backend unit tests for SpeechProcessingService in `backend/tests/unit/services/speechProcessingService.test.ts`
+- [X] T132 [P] Backend unit tests for SpeechProcessingService in `backend/tests/unit/services/speechProcessingService.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: processSpeech/transcribeAudio/calculateWordCount/calculateSpeechAnalysis/generateAIFeedback
   - Reference: Appendix E — speechProcessingService.test.ts
@@ -750,7 +750,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: All green
   - File: backend/tests/unit/services/speechProcessingService.test.ts
 
-- [ ] T133 [P] Backend unit tests for AzureStorageService in `backend/tests/unit/services/azureStorageService.test.ts`
+- [X] T133 [P] Backend unit tests for AzureStorageService in `backend/tests/unit/services/azureStorageService.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: uploadAudio/generateSasUrl/deleteAudio
   - Reference: Appendix E — azureStorageService.test.ts
@@ -758,7 +758,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: All green
   - File: backend/tests/unit/services/azureStorageService.test.ts
 
-- [ ] T134 [P] Backend integration tests for speeches in `backend/tests/integration/api/speeches.test.ts`
+- [X] T134 [P] Backend integration tests for speeches in `backend/tests/integration/api/speeches.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: upload, get by id, status, audio-url, patch, delete, restore, retry, list
   - Reference: Appendix E — speeches.test.ts
@@ -774,7 +774,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: All green
   - File: backend/tests/integration/workers/processingWorker.test.ts
 
-- [ ] T136 [P] Frontend unit tests for hooks in `frontend/src/__tests__/hooks/*.test.ts`
+- [X] T136 [P] Frontend unit tests for hooks in `frontend/src/__tests__/hooks/*.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: usePolling/useAudioUpload
   - Reference: Appendix E — Frontend Unit Tests
@@ -798,7 +798,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: CI-ready
   - File: backend/package.json, frontend/package.json
 
-- [ ] T139 CI test workflow in `.github/workflows/tests.yml`
+- [X] T139 CI test workflow in `.github/workflows/tests.yml`
   - Input/Return: n/a; Return: CI pipeline
   - Logic: setup Node; install; run tests; cache
   - Reference: Appendix E — Testing
