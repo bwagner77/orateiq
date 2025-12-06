@@ -1,5 +1,6 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../../src/app';
 import { Speech } from '../../../src/models/Speech';
@@ -15,13 +16,19 @@ describe('GET /api/speeches list endpoint', () => {
   const userId = `usr-${Date.now()}-LIST-A`;
   const token = signAccess(userId);
 
+  let mongoServer: MongoMemoryServer;
+
   beforeAll(async () => {
-    const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/speech_trainer';
+    mongoServer = await MongoMemoryServer.create();
+    const uri = mongoServer.getUri('speech_trainer');
     await mongoose.connect(uri);
   });
 
   afterAll(async () => {
     await mongoose.connection.close();
+    if (mongoServer) {
+      await mongoServer.stop();
+    }
   });
 
   afterEach(async () => {

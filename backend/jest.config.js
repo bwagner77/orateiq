@@ -2,10 +2,15 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
+  globalTeardown: '<rootDir>/tests/globalTeardown.ts',
+  setupFilesAfterEnv: ['<rootDir>/tests/setupAfterEnv.ts'],
   roots: ['<rootDir>/src', '<rootDir>/tests'],
   testMatch: ['**/?(*.)+(spec|test).ts'],
   moduleFileExtensions: ['ts', 'js', 'json'],
   setupFiles: ['dotenv/config'],
+  transform: {
+    '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json', diagnostics: true }],
+  },
   coverageDirectory: '<rootDir>/coverage',
   collectCoverageFrom: [
     'src/**/*.ts',
@@ -38,12 +43,6 @@ module.exports = {
       statements: 60,
       functions: 60,
       branches: 50,
-    },
-  },
-  globals: {
-    'ts-jest': {
-      tsconfig: '<rootDir>/tsconfig.json',
-      diagnostics: true,
     },
   },
 };

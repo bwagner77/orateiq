@@ -766,7 +766,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: All green
   - File: backend/tests/integration/api/speeches.test.ts
 
-- [ ] T135 [P] Worker integration tests in `backend/tests/integration/workers/processingWorker.test.ts`
+- [X] T135 [P] Worker integration tests in `backend/tests/integration/workers/processingWorker.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: FIFO claim; attempts increment; process success/fail; atomic claim
   - Reference: Appendix E — processingWorker.test.ts
@@ -782,7 +782,7 @@ Independent Test Criteria: All tests pass locally; CI runs tests.
   - Done when: All green
   - File: frontend/src/__tests__/hooks/
 
-- [ ] T137 [P] Frontend component tests in `frontend/src/__tests__/components/*.test.tsx`
+- [X] T137 [P] Frontend component tests in `frontend/src/__tests__/components/*.test.tsx`
   - Input/Return: test cases; Return: green tests
   - Logic: StatusBadge/RecordingCard/MetricsGrid/FeedbackPanel
   - Reference: Appendix E — Frontend Component Tests
@@ -869,7 +869,7 @@ Independent Test Criteria: Logs consistent; SAS TTL enforced; UI components read
   - Done when: Image size reasonable
   - File: frontend/Dockerfile
 
-- [ ] T153 UI polish across pages/components in `frontend/src/pages/*` and `frontend/src/components/*`
+- [X] T153 UI polish across pages/components in `frontend/src/pages/*` and `frontend/src/components/*`
   - Input/Return: n/a; Return: improved UX
   - Logic: spacing, colors, accessibility tweaks
   - Reference: Appendix D — layouts
@@ -1012,7 +1012,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: tests pass
   - File: backend/src/services/speechProcessingService.ts
 
-- [ ] T170 CorrelationId propagation tests in `backend/tests/integration/api/logging.test.ts`
+- [X] T170 CorrelationId propagation tests in `backend/tests/integration/api/logging.test.ts`
   - Input/Return: test cases; Return: green tests
   - Logic: request emits logs with correlationId across route→service
   - Reference: Observability
