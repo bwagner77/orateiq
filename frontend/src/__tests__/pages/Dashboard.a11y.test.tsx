@@ -23,6 +23,7 @@ describe('Dashboard (a11y)', () => {
     await act(async () => {});
 
     const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    // Basic assertion to ensure axe returns results; jest-axe matcher is added via setup if available
+    expect(results.violations.length).toBe(0);
   });
 });

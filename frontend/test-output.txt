@@ -1,0 +1,81 @@
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90mC:/Users/bwagn/source/repos/penn_state/837-software-sys-design/orateiq/frontend[39m
+
+ [32m✓[39m src/__tests__/hooks/useRecorder.test.ts[2m > [22museRecorder[2m > [22mstarts and stops recording
+ [32m✓[39m src/__tests__/hooks/useRecorder.test.ts[2m > [22museRecorder[2m > [22mpauses and resumes
+ [32m✓[39m src/__tests__/hooks/useRecorder.test.ts[2m > [22museRecorder[2m > [22mfalls back mimeType when opus unsupported
+ [32m✓[39m src/__tests__/contexts/AuthContext.test.tsx[2m > [22mAuthContext[2m > [22mstarts unauthenticated then login sets tokens and persists
+ [32m✓[39m src/__tests__/hooks/useRecorder.test.ts[2m > [22museRecorder[2m > [22mcollects audio chunks on dataavailable
+ [32m✓[39m src/__tests__/contexts/AuthContext.test.tsx[2m > [22mAuthContext[2m > [22mlogout clears storage and state
+ [32m✓[39m src/__tests__/pages/NewSpeech.render.test.tsx[2m > [22mNewSpeech page[2m > [22mrenders form fields
+ [32m✓[39m src/__tests__/pages/NewSpeech.render.test.tsx[2m > [22mNewSpeech page[2m > [22msubmits and handles missing id error gracefully[33m 626[2mms[22m[39m
+ [32m✓[39m src/__tests__/hooks/useRecorder.test.ts[2m > [22museRecorder[2m > [22mauto-stops when reaching maxDurationSeconds[33m 1121[2mms[22m[39m
+ [32m✓[39m src/__tests__/components/AudioPlayer.test.tsx[2m > [22mAudioPlayer[2m > [22mfetches audio URL and renders controls[33m 565[2mms[22m[39m
+ [32m✓[39m src/__tests__/components/AudioPlayer.test.tsx[2m > [22mAudioPlayer[2m > [22mtoggles play/pause
+ [32m✓[39m src/__tests__/components/AudioPlayer.test.tsx[2m > [22mAudioPlayer[2m > [22mseeks when range changes
+ [32m✓[39m src/__tests__/components/RecordingCard.test.tsx[2m > [22mRecordingCard[2m > [22mrenders basic fields and metrics
+ [32m✓[39m src/__tests__/components/RecordingCard.test.tsx[2m > [22mRecordingCard[2m > [22minvokes onDelete when delete clicked[33m 496[2mms[22m[39m
+ [32m✓[39m src/__tests__/components/RecordingCard.test.tsx[2m > [22mRecordingCard[2m > [22mDelete click does not bubble to parent handler (stopPropagation branch)
+ [32m✓[39m src/__tests__/components/RecordingCard.test.tsx[2m > [22mRecordingCard[2m > [22mhandles missing analysis gracefully
+ [32m✓[39m src/__tests__/pages/Dashboard.render.test.tsx[2m > [22mDashboard (render)[2m > [22mrenders action buttons and empty state[33m 761[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/Dashboard.render.test.tsx[2m > [22mDashboard (render)[2m > [22mopens upload modal when Upload Speech clicked[33m 322[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/Dashboard.render.test.tsx[2m > [22mDashboard (render)[2m > [22mfilters by status and triggers restore handler[33m 397[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/SpeechDetail.actions.test.tsx[2m > [22mSpeechDetail actions[2m > [22mopens delete modal and cancels[33m 399[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/SpeechDetail.actions.test.tsx[2m > [22mSpeechDetail actions[2m > [22mclicks Edit but cancels prompts
+[90mstdout[2m | src/__tests__/components/RecordingModal.test.tsx[2m > [22m[2mRecordingModal[2m > [22m[2mshows upload button when blob ready and title entered[22m[39m
+[RecordingModal] Converted WAV size: [33m7[39m
+[RecordingModal] Upload response speech: { id: [32m'speech-123'[39m }
+
+ [32m✓[39m src/__tests__/hooks/useAudioUpload.test.ts[2m > [22museAudioUpload[2m > [22muploads successfully and tracks progress
+ [32m✓[39m src/__tests__/hooks/useAudioUpload.test.ts[2m > [22museAudioUpload[2m > [22mrejects non-wav file client-side
+ [32m✓[39m src/__tests__/hooks/useAudioUpload.test.ts[2m > [22museAudioUpload[2m > [22mhandles error on upload failure (now WAV validation message)
+ [32m✓[39m src/__tests__/components/RecordingModal.test.tsx[2m > [22mRecordingModal[2m > [22mshows upload button when blob ready and title entered[33m 805[2mms[22m[39m
+ [32m✓[39m src/__tests__/components/RecordingModal.test.tsx[2m > [22mRecordingModal[2m > [22mshows validation error when title missing
+ [32m✓[39m src/__tests__/api/speeches.client.test.ts[2m > [22mspeeches api[2m > [22mlistSpeeches calls correct path
+ [32m✓[39m src/__tests__/api/speeches.client.test.ts[2m > [22mspeeches api[2m > [22mgetSpeech calls /:id
+ [32m✓[39m src/__tests__/api/speeches.client.test.ts[2m > [22mspeeches api[2m > [22mlistSpeeches propagates error message when request fails
+ [32m✓[39m src/__tests__/api/speeches.client.test.ts[2m > [22mspeeches api[2m > [22mupdateSpeech uses PATCH
+ [32m✓[39m src/__tests__/api/speeches.client.test.ts[2m > [22mspeeches api[2m > [22mdeleteSpeech uses DELETE with permanent flag false by default
+ [32m✓[39m src/__tests__/api/client.interceptors.test.ts[2m > [22mapiClient interceptors[2m > [22madds Authorization and correlation headers from localStorage
+ [32m✓[39m src/__tests__/api/client.interceptors.test.ts[2m > [22mapiClient interceptors[2m > [22mretries once on 401 and uses refreshTokens
+ [32m✓[39m src/__tests__/pages/Register.page.test.tsx[2m > [22mRegister page[2m > [22mvalidates mismatched passwords[33m 668[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/Register.page.test.tsx[2m > [22mRegister page[2m > [22msubmits register then login sequence
+ [32m✓[39m src/__tests__/pages/Login.page.test.tsx[2m > [22mLogin page[2m > [22msubmits credentials and navigates on success[33m 575[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/Login.page.test.tsx[2m > [22mLogin page[2m > [22mshows error on failed login
+ [32m✓[39m src/__tests__/utils/audioConverter.test.ts[2m > [22maudioConverter.convertToWav[2m > [22mconverts a blob using mocked AudioContext decodeAudioData
+ [32m✓[39m src/__tests__/utils/audioConverter.test.ts[2m > [22maudioConverter.convertToWav[2m > [22mthrows when AudioContext unsupported
+ [32m✓[39m src/__tests__/utils/format.test.ts[2m > [22mformat utils[2m > [22mformatDate handles Date and ISO string deterministically
+ [32m✓[39m src/__tests__/utils/format.test.ts[2m > [22mformat utils[2m > [22mformatDuration pads seconds
+ [32m✓[39m src/__tests__/api/client.logout.test.ts[2m > [22mapiClient logout branch[2m > [22mclears storage, calls logout, and redirects on refresh failure
+ [32m✓[39m src/__tests__/components/FeedbackPanel.test.tsx[2m > [22mFeedbackPanel[2m > [22mrenders loading skeleton
+ [32m✓[39m src/__tests__/components/FeedbackPanel.test.tsx[2m > [22mFeedbackPanel[2m > [22mrenders unavailable message when no feedback
+ [32m✓[39m src/__tests__/components/FeedbackPanel.test.tsx[2m > [22mFeedbackPanel[2m > [22mrenders error state
+ [32m✓[39m src/__tests__/components/FeedbackPanel.test.tsx[2m > [22mFeedbackPanel[2m > [22mrenders scores and sections
+ [32m✓[39m src/__tests__/components/NavBar.test.tsx[2m > [22mNavBar[2m > [22mrenders user email and initials
+ [32m✓[39m src/__tests__/components/NavBar.test.tsx[2m > [22mNavBar[2m > [22mlogout triggers API call and clears storage[33m 474[2mms[22m[39m
+ [32m✓[39m src/__tests__/hooks/usePolling.test.ts[2m > [22musePolling[2m > [22mcalls queryFn immediately and at interval until stopCondition met
+ [32m✓[39m src/__tests__/hooks/usePolling.test.ts[2m > [22musePolling[2m > [22msupports manual start/stop
+ [32m✓[39m src/__tests__/components/ProtectedRoute.test.tsx[2m > [22mProtectedRoute[2m > [22mrenders children when authenticated
+ [32m✓[39m src/__tests__/components/ProtectedRoute.test.tsx[2m > [22mProtectedRoute[2m > [22mredirects (no child text) when unauthenticated
+ [32m✓[39m src/__tests__/components/UploadModal.render.test.tsx[2m > [22mUploadModal (render)[2m > [22mrenders title and disabled upload button initially[33m 608[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/App.render.test.tsx[2m > [22mApp (shallow routes)[2m > [22mrenders Dashboard at root when authenticated[33m 889[2mms[22m[39m
+ [32m✓[39m src/__tests__/pages/App.render.test.tsx[2m > [22mApp (shallow routes)[2m > [22mrenders Login page heading when navigating to /login
+ [32m✓[39m src/__tests__/api/client.test.ts[2m > [22mapi client[2m > [22madds Authorization header from localStorage when present
+ [32m✓[39m src/__tests__/api/client.test.ts[2m > [22mapi client[2m > [22mfalls back to token getter when storage empty
+ [32m✓[39m src/__tests__/components/UploadModal.cancel.test.tsx[2m > [22mUploadModal cancel flow[2m > [22mCancel button calls reset and onClose[33m 645[2mms[22m[39m
+ [32m✓[39m src/__tests__/components/UploadModal.cancel.test.tsx[2m > [22mUploadModal cancel flow[2m > [22mTop-right close (✕) calls reset and onClose
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders uploaded status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders transcribing status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders analyzing status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders generating_feedback status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders feedback_ready status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders failed status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders archived status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mrenders staging status
+ [32m✓[39m src/__tests__/components/StatusBadge.test.tsx[2m > [22mStatusBadge[2m > [22mfalls back for unknown status
+ [32m✓[39m src/__tests__/components/EmptyLoadingError.render.test.tsx[2m > [22mUtility components (render)[2m > [22mrenders EmptyState with action[33m 610[2mms[22m[39m
+ [32m✓[39m src/__tests__/components/EmptyLoadingError.render.test.tsx[2m > [22mUtility components (render)[2m > [22mrenders Loading with default label
+ [32m✓[39m src/__tests__/components/EmptyLoadingError.render.test.tsx[2m > [22mUtility components (render)[2m > [22mrenders ErrorMessage
+ [32m✓[39m src/__tests__/pages/Dashboard.a11y.test.tsx[2m > [22mDashboard (a11y)[2m > [22mhas no detectable accessibility violations[33m 1045[2mms[22m[39m
+ [32m✓[39m src/__tests__/api/feedback.client.test.ts[2m > [22mfeedback api[2m > [22mgetFeedback calls correct path and returns payload
+ [32m✓[39m src/__tests__/components/TranscriptView.render.test.tsx[2m > [22mTranscriptView (render)[2m > [22mshows word count and confidence

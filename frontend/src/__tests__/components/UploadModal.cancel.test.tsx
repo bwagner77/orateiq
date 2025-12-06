@@ -4,15 +4,13 @@ import UploadModal from '../../components/UploadModal'
 
 const resetSpy = vi.fn()
 
-vi.mock('../../../src/hooks/useAudioUpload', () => ({
+vi.mock('../../hooks/useAudioUpload', () => ({
   useAudioUpload: () => ({
-    upload: vi.fn(),
+    upload: vi.fn().mockResolvedValue({ speechId: 'test-id' }),
     uploading: false,
     progress: 0,
     error: null,
     reset: resetSpy,
-    state: 'idle',
-    result: null,
   }),
 }))
 
