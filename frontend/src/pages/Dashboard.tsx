@@ -6,6 +6,7 @@ import { listSpeeches, Speech, restoreSpeech, deleteSpeech } from '../api/speech
 import EmptyState from '../components/EmptyState';
 import Loading from '../components/Loading';
 import ErrorMessage from '../components/ErrorMessage';
+import Modal from '../components/Modal';
 
 export default function Dashboard() {
   const [isUploadOpen, setUploadOpen] = useState(false);
@@ -20,6 +21,7 @@ export default function Dashboard() {
   const [showDeleted, setShowDeleted] = useState(false);
   const [totalPages, setTotalPages] = useState(1);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -37,6 +39,25 @@ export default function Dashboard() {
       mounted = false;
     };
   }, [page, limit, token, showDeleted]);
+
+  const handleDeleteRequest = (id: string) => {
+    setConfirmDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!confirmDeleteId) return;
+    try {
+      await deleteSpeech(token, confirmDeleteId);
+      const updated = await listSpeeches(token, { page, limit, includeDeleted: showDeleted });
+      setItems(updated.speeches || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to delete');
+    } finally {
+      setConfirmDeleteId(null);
+    }
+  };
+
+  const cancelDelete = () => setConfirmDeleteId(null);
 
   return (
     <div className="min-h-screen bg-gray-300">
@@ -94,7 +115,6 @@ export default function Dashboard() {
             onAction={!showDeleted ? () => setUploadOpen(true) : undefined}
           />
         )}
-
         {!loading && !error && items.length > 0 && (
           <div className="space-y-3">
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr items-stretch">
@@ -137,13 +157,7 @@ export default function Dashboard() {
                             className="inline-flex items-center justify-center w-11 h-11 rounded-md text-slate-600 hover:bg-slate-50 transition"
                             onClick={async (e) => {
                               e.stopPropagation();
-                              if (!window.confirm('Delete this speech?')) return;
-                              try {
-                                await deleteSpeech(token, sp.id);
-                                setItems((prev) => prev.filter((x) => x.id !== sp.id));
-                              } catch (err: any) {
-                                alert(err?.message || 'Delete failed');
-                              }
+                              handleDeleteRequest(sp.id);
                             }}
                           >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -247,6 +261,16 @@ export default function Dashboard() {
           }}
         />
       )}
+      {/* Delete confirmation modal */}
+      <Modal open={!!confirmDeleteId} onClose={cancelDelete} title="Delete Recording">
+        <div className="space-y-4">
+          <p className="text-gray-700">Are you sure you want to delete this recording? This action cannot be undone.</p>
+          <div className="flex justify-end gap-3">
+            <button className="px-4 py-2 bg-gray-200 text-gray-800 rounded" onClick={cancelDelete}>Cancel</button>
+            <button className="px-4 py-2 bg-red-600 text-white rounded" onClick={confirmDelete}>Delete</button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

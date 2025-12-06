@@ -49,11 +49,16 @@ export default function SpeechDetail() {
   });
 
   useEffect(() => {
-    if (!statusData || !speech) return;
-    if (statusData.status && statusData.status !== speech.status) {
-      setSpeech({ ...speech, status: statusData.status, lastStageTimestamps: statusData.lastStageTimestamps, updatedAt: statusData.updatedAt });
+    if (!statusData) return;
+    // Update local status immediately
+    setSpeech((prev) => prev ? { ...prev, status: statusData.status, lastStageTimestamps: statusData.lastStageTimestamps, updatedAt: statusData.updatedAt } : prev);
+    // If transcript not yet present or status changed, refresh full speech to pick up new transcript/analysis
+    if (id) {
+      getSpeech(token, id)
+        .then((sp) => setSpeech(sp))
+        .catch(() => {/* silent */});
     }
-  }, [statusData]);
+  }, [statusData, id, token]);
 
   useEffect(() => {
     // Fetch feedback once status transitions to feedback_ready and we don't have it yet
@@ -143,7 +148,15 @@ export default function SpeechDetail() {
       <div className="flex items-start justify-between">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold text-gray-900">{speech.title}</h1>
-          <div className="mt-1"><StatusBadge status={speech.status} /></div>
+          <div className="mt-1 inline-flex items-center gap-2">
+            <span className="text-lg"><StatusBadge status={speech.status} /></span>
+            {![ 'feedback_ready', 'failed', 'completed', 'error' ].includes(speech.status) && (
+              <svg className="w-5 h-5 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" className="opacity-25" />
+                <path className="opacity-75" d="M4 12a8 8 0 018-8" />
+              </svg>
+            )}
+          </div>
         </div>
       </div>
 

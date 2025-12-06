@@ -26,7 +26,11 @@ services:
   backend-worker:
     image: node:20-alpine
     working_dir: /app
-    command: sh -c "npm install && node dist/server.js"
+    command: sh -c "npm install && npm run worker"
+    environment:
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongodb:27017/speech_trainer
+      - JWT_SECRET=local-dev-secret-please-change
     depends_on:
       - mongodb
     volumes:
