@@ -60,50 +60,49 @@ export default function RecordingCard({ speech, onDelete }: RecordingCardProps) 
   };
 
   return (
-    <div className={`border rounded-md p-4 bg-white shadow-sm border-l-4 ${getBorderColor(speech.status)}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <Link to={`/speeches/${speech.id}`} className="font-medium text-blue-600 hover:underline truncate">
-              {speech.title}
-            </Link>
-            <StatusBadge status={speech.status} />
-          </div>
-          <div className="text-sm text-gray-600">
-            <span>Created: {created}</span>
-            <span className="mx-2">•</span>
-            <span>Duration: {formatSeconds(duration)}</span>
-          </div>
-          <div className="text-sm text-gray-700 mt-2 flex flex-wrap gap-4">
-            <div>
-              <span className="text-gray-500">Speech rate:</span>{' '}
-              <span>{speechRate !== undefined ? `${speechRate} wpm` : '—'}</span>
-            </div>
-            <div>
-              <span className="text-gray-500">Filler words:</span>{' '}
-              <span>{fillerCount !== undefined ? fillerCount : '—'}</span>
-            </div>
-          </div>
-        </div>
-        <div className="flex-shrink-0 flex items-center gap-2">
-          <Link to={`/speeches/${speech.id}`} className="inline-flex items-center justify-center px-3 h-9 border rounded hover:bg-gray-50">
-            View
+    <div className={`border rounded-md p-4 bg-white shadow-sm border-l-4 min-h-[180px] h-full flex flex-col ${getBorderColor(speech.status)}`}>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1">
+          <Link to={`/speeches/${speech.id}`} className="font-medium text-blue-600 hover:underline truncate">
+            {speech.title}
           </Link>
-          <button
-            type="button"
-            aria-label="Delete"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-slate-600 text-white hover:bg-slate-700 transition"
-            onClick={(e) => { e.stopPropagation(); onDelete(speech.id); }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-              <path d="M10 11v6" />
-              <path d="M14 11v6" />
-              <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
-            </svg>
-          </button>
+          <StatusBadge status={speech.status} />
         </div>
+        <div className="text-sm text-gray-600">
+          <span>Created: {created}</span>
+          <span className="mx-2">•</span>
+          <span>Duration: {formatSeconds(duration)}</span>
+        </div>
+        <div className="text-sm text-gray-700 mt-2 flex flex-wrap gap-4">
+          <div>
+            <span className="text-gray-500">Speech rate:</span>{' '}
+            <span>{speechRate !== undefined ? `${speechRate} wpm` : '—'}</span>
+          </div>
+          <div>
+            <span className="text-gray-500">Filler words:</span>{' '}
+            <span>{fillerCount !== undefined ? fillerCount : '—'}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-end gap-2">
+        <Link to={`/speeches/${speech.id}`} className="inline-flex items-center justify-center px-3 h-9 border rounded hover:bg-gray-50">
+          View
+        </Link>
+        <button
+          type="button"
+          aria-label="Delete"
+          className="inline-flex items-center justify-center w-11 h-11 rounded-md text-slate-600 hover:bg-slate-50 transition"
+          onClick={(e) => { e.stopPropagation(); onDelete(speech.id); }}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+          </svg>
+        </button>
       </div>
     </div>
   );

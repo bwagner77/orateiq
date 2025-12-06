@@ -67,6 +67,16 @@ export default function SpeechDetail() {
     }
   }, [speech?.status, speech?.aiFeedback, id, token]);
 
+  // When feedback becomes ready, also refresh full speech (including transcript) to update immediately
+  useEffect(() => {
+    if (!statusData || !id) return;
+    if (statusData.status === 'feedback_ready') {
+      getSpeech(token, id)
+        .then((sp) => setSpeech(sp))
+        .catch(() => {/* silent */});
+    }
+  }, [statusData?.status, id, token]);
+
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto p-6">

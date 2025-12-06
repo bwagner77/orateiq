@@ -97,7 +97,7 @@ export default function Dashboard() {
 
         {!loading && !error && items.length > 0 && (
           <div className="space-y-3">
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr items-stretch">
               {items.map((sp) => {
                 const onCardKey = (e: KeyboardEvent<HTMLLIElement>) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -113,9 +113,9 @@ export default function Dashboard() {
                     aria-label={`Open speech ${sp.title}`}
                     onKeyDown={onCardKey}
                     onClick={() => navigate(`/speeches/${sp.id}`)}
-                    className="p-5 rounded-md bg-white shadow hover:shadow-lg hover:ring-2 hover:ring-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer transition"
+                    className="p-5 rounded-md bg-white shadow hover:shadow-lg hover:ring-2 hover:ring-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer transition h-full flex flex-col min-h-[180px]"
                   >
-                    <div className="flex flex-col gap-3">
+                    <div className="flex-1 flex flex-col gap-3">
                       <div className="flex items-start justify-between w-full">
                         <div className="flex-1">
                           <div className="text-xl font-semibold text-gray-900 mb-1 line-clamp-1">{sp.title}</div>
@@ -130,11 +130,11 @@ export default function Dashboard() {
                         </div>
                       </div>
                       {sp['description'] && <p className="text-sm text-gray-600 line-clamp-3">{sp['description']}</p>}
-                      <div className="flex items-center justify-end gap-3 w-full">
+                      <div className="mt-auto flex items-center justify-end gap-3 w-full">
                         {!sp['isDeleted'] && (
                           <button
                             aria-label="Delete"
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-slate-600 text-white hover:bg-slate-700 transition"
+                            className="inline-flex items-center justify-center w-11 h-11 rounded-md text-slate-600 hover:bg-slate-50 transition"
                             onClick={async (e) => {
                               e.stopPropagation();
                               if (!window.confirm('Delete this speech?')) return;
@@ -146,7 +146,7 @@ export default function Dashboard() {
                               }
                             }}
                           >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                               <polyline points="3 6 5 6 21 6" />
                               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
                               <path d="M10 11v6" />
@@ -158,7 +158,7 @@ export default function Dashboard() {
                         {sp['isDeleted'] && (
                           <button
                             aria-label="Restore"
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-slate-600 text-white hover:bg-slate-700 transition"
+                            className="inline-flex items-center justify-center w-11 h-11 rounded-md text-slate-600 hover:bg-slate-50 transition"
                             onClick={async (e) => {
                               e.stopPropagation();
                               try {
@@ -169,7 +169,7 @@ export default function Dashboard() {
                               }
                             }}
                           >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                               <path d="M3 12a9 9 0 1 0 9-9" />
                               <polyline points="3 3 3 12 12 12" />
                             </svg>

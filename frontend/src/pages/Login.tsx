@@ -29,20 +29,10 @@ export default function Login() {
       <div className="w-full max-w-md">
         {/* Auth Panel */}
         <div className="bg-white shadow rounded p-6">
-          {/* OrateIQ Branding moved inside panel */}
+          {/* OrateIQ Branding moved inside panel; reuse NavBar icon */}
           <div className="flex flex-col items-center mb-4" aria-label="Product branding">
             <div className="flex items-center gap-3 mb-1">
-              <svg
-                width="40"
-                height="40"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path d="M12 3a4 4 0 014 4v4a4 4 0 11-8 0V7a4 4 0 014-4z" fill="#2563eb" />
-                <path d="M7 14h10v2a5 5 0 01-10 0v-2z" fill="#1e40af" />
-              </svg>
+              <img src="/logo.svg" alt="OrateIQ Logo" className="w-8 h-8" />
               <h1 className="text-3xl font-bold text-gray-900">OrateIQ</h1>
             </div>
             <p className="text-sm text-gray-600">AI-Powered Speech Training</p>

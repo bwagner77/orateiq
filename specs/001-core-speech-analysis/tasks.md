@@ -1020,7 +1020,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: integration pass
   - File: backend/tests/integration/api/logging.test.ts
 
-- [ ] T171 Frontend a11y tests for Dashboard in `frontend/src/__tests__/pages/Dashboard.a11y.test.tsx`
+- [X] T171 Frontend a11y tests for Dashboard in `frontend/src/__tests__/pages/Dashboard.a11y.test.tsx`
   - Input/Return: test cases; Return: no critical violations
   - Logic: render page; run axe; assert roles
   - Reference: Constitution III
@@ -1028,7 +1028,7 @@ Independent Test Criteria: CI fails on lint/format/coverage violations; health/r
   - Done when: CI green
   - File: frontend/src/__tests__/pages/Dashboard.a11y.test.tsx
 
-- [ ] T172 Frontend a11y tests for RecordingDetail in `frontend/src/__tests__/pages/RecordingDetail.a11y.test.tsx`
+- [X] T172 Frontend a11y tests for RecordingDetail in `frontend/src/__tests__/pages/RecordingDetail.a11y.test.tsx`
   - Input/Return: test cases; Return: no critical violations
   - Logic: render page; run axe; assert roles
   - Reference: Constitution III

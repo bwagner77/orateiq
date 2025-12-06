@@ -14,8 +14,8 @@ const STATUS_MAP: Record<string, { text: string; classes: string; icon?: string 
 export default function StatusBadge({ status }: Props) {
   const cfg = STATUS_MAP[status] || { text: status, classes: 'bg-gray-100 text-gray-800', icon: '•' };
   return (
-    <span data-testid="status-badge" className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${cfg.classes}`}>
-      {cfg.icon && <span aria-hidden="true">{cfg.icon}</span>}
+    <span data-testid="status-badge" className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold ${cfg.classes}`}>
+      {cfg.icon && <span aria-hidden="true" className="text-base leading-none">{cfg.icon}</span>}
       <span>{cfg.text}</span>
     </span>
   );
