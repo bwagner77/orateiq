@@ -42,7 +42,7 @@ jobs:
 
       - name: Build and push frontend image
         run: |
-          docker build -f ./frontend/Dockerfile --build-arg VITE_API_URL=${{ secrets.VITE_API_URL }} -t $ACR_LOGIN_SERVER/orateiq-frontend:${{ steps.tags.outputs.sha_tag }} -t $ACR_LOGIN_SERVER/orateiq-frontend:latest ./frontend
+          docker build -f ./frontend/Dockerfile --build-arg VITE_API_BASE_URL=https://ca-orateiq-backend-dev.jollytree-8caf7ca6.eastus.azurecontainerapps.io -t $ACR_LOGIN_SERVER/orateiq-frontend:${{ steps.tags.outputs.sha_tag }} -t $ACR_LOGIN_SERVER/orateiq-frontend:latest ./frontend
           docker push $ACR_LOGIN_SERVER/orateiq-frontend:${{ steps.tags.outputs.sha_tag }}
           docker push $ACR_LOGIN_SERVER/orateiq-frontend:latest
 
