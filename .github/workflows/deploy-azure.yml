@@ -71,22 +71,23 @@ jobs:
             --resource-group rg-orateiq-dev \
             --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-frontend:${{ github.sha }}
 
-      - name: Deploy Worker (create or update)
+      - name: Deploy Worker (update image only)
         run: |
-          # Try update; if not exists, create without ingress
-          set -e
           az containerapp update \
             --name ca-orateiq-worker-dev \
             --resource-group rg-orateiq-dev \
             --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-worker:${{ github.sha }} \
-            || az containerapp create \
-              --name ca-orateiq-worker-dev \
-              --resource-group rg-orateiq-dev \
-              --environment ${{ env.CONTAINER_APPS_ENVIRONMENT }} \
-              --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-worker:${{ github.sha }} \
-              --registry-server ${{ env.ACR_LOGIN_SERVER }} \
-              --registry-username ${{ env.ACR_USERNAME }} \
-              --registry-password ${{ env.ACR_PASSWORD }} \
-              --workload-profile-name Consumption \
-              --ingress disabled \
-              --env-vars "NODE_ENV=production" "PORT=8080" "MONGODB_URI=${{ secrets.MONGODB_URI }}" "JWT_SECRET=${{ secrets.JWT_SECRET }}" "AZURE_STORAGE_CONNECTION_STRING=${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}" "AZURE_STORAGE_CONTAINER=${{ secrets.AZURE_STORAGE_CONTAINER }}" "AZURE_SPEECH_KEY=${{ secrets.AZURE_SPEECH_KEY }}" "AZURE_SPEECH_REGION=${{ secrets.AZURE_SPEECH_REGION }}" "AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }}" "AZURE_OPENAI_KEY=${{ secrets.AZURE_OPENAI_KEY }}"
+            --set-env-vars \
+              NODE_ENV=production \
+              MONGODB_URI='${{ secrets.MONGODB_URI }}' \
+              JWT_SECRET='${{ secrets.JWT_SECRET }}' \
+              AZURE_STORAGE_CONNECTION_STRING='${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}' \
+              AZURE_STORAGE_ACCOUNT_NAME='${{ secrets.AZURE_STORAGE_ACCOUNT_NAME }}' \
+              AZURE_STORAGE_ACCOUNT_KEY='${{ secrets.AZURE_STORAGE_ACCOUNT_KEY }}' \
+              AZURE_STORAGE_CONTAINER_NAME='${{ secrets.AZURE_STORAGE_CONTAINER_NAME }}' \
+              AZURE_SPEECH_KEY='${{ secrets.AZURE_SPEECH_KEY }}' \
+              AZURE_SPEECH_REGION='${{ secrets.AZURE_SPEECH_REGION }}' \
+              AZURE_OPENAI_ENDPOINT='${{ secrets.AZURE_OPENAI_ENDPOINT }}' \
+              AZURE_OPENAI_KEY='${{ secrets.AZURE_OPENAI_KEY }}' \
+              AZURE_OPENAI_DEPLOYMENT='${{ secrets.AZURE_OPENAI_DEPLOYMENT }}' \
+              AZURE_OPENAI_API_VERSION='${{ secrets.AZURE_OPENAI_API_VERSION }}'
