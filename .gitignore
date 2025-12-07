@@ -43,7 +43,6 @@ frontend/coverage/
 frontend/src/__tests__/snapshots/
 
 # Docker
-Dockerfile*
 .dockerignore
 docker-compose.override.yml
 **/.DS_Store
