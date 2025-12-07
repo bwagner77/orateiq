@@ -40,6 +40,12 @@ jobs:
           docker push $ACR_LOGIN_SERVER/orateiq-backend:${{ steps.tags.outputs.sha_tag }}
           docker push $ACR_LOGIN_SERVER/orateiq-backend:latest
 
+      - name: Build and push worker image
+        run: |
+          docker build -f ./backend/Dockerfile.worker -t $ACR_LOGIN_SERVER/orateiq-worker:${{ steps.tags.outputs.sha_tag }} -t $ACR_LOGIN_SERVER/orateiq-worker:latest ./backend
+          docker push $ACR_LOGIN_SERVER/orateiq-worker:${{ steps.tags.outputs.sha_tag }}
+          docker push $ACR_LOGIN_SERVER/orateiq-worker:latest
+
       - name: Build and push frontend image
         run: |
           docker build -f ./frontend/Dockerfile --build-arg VITE_API_BASE_URL=https://ca-orateiq-backend-dev.jollytree-8caf7ca6.eastus.azurecontainerapps.io -t $ACR_LOGIN_SERVER/orateiq-frontend:${{ steps.tags.outputs.sha_tag }} -t $ACR_LOGIN_SERVER/orateiq-frontend:latest ./frontend
@@ -64,3 +70,23 @@ jobs:
             --name ca-orateiq-frontend-dev \
             --resource-group rg-orateiq-dev \
             --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-frontend:${{ github.sha }}
+
+      - name: Deploy Worker (create or update)
+        run: |
+          # Try update; if not exists, create without ingress
+          set -e
+          az containerapp update \
+            --name ca-orateiq-worker-dev \
+            --resource-group rg-orateiq-dev \
+            --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-worker:${{ github.sha }} \
+            || az containerapp create \
+              --name ca-orateiq-worker-dev \
+              --resource-group rg-orateiq-dev \
+              --environment ${{ env.CONTAINER_APPS_ENVIRONMENT }} \
+              --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-worker:${{ github.sha }} \
+              --registry-server ${{ env.ACR_LOGIN_SERVER }} \
+              --registry-username ${{ env.ACR_USERNAME }} \
+              --registry-password ${{ env.ACR_PASSWORD }} \
+              --workload-profile-name Consumption \
+              --ingress disabled \
+              --env-vars "NODE_ENV=production" "PORT=8080" "MONGODB_URI=${{ secrets.MONGODB_URI }}" "JWT_SECRET=${{ secrets.JWT_SECRET }}" "AZURE_STORAGE_CONNECTION_STRING=${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}" "AZURE_STORAGE_CONTAINER=${{ secrets.AZURE_STORAGE_CONTAINER }}" "AZURE_SPEECH_KEY=${{ secrets.AZURE_SPEECH_KEY }}" "AZURE_SPEECH_REGION=${{ secrets.AZURE_SPEECH_REGION }}" "AZURE_OPENAI_ENDPOINT=${{ secrets.AZURE_OPENAI_ENDPOINT }}" "AZURE_OPENAI_KEY=${{ secrets.AZURE_OPENAI_KEY }}"
