@@ -42,8 +42,6 @@ frontend/build/
 frontend/coverage/
 frontend/src/__tests__/snapshots/
 
-# Docker
-.dockerignore
 docker-compose.override.yml
 **/.DS_Store
 **/Thumbs.db

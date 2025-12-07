@@ -1,0 +1,42 @@
+# Docker build context: exclude dependencies, build outputs, tests, editor files, and envs
+
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Build outputs
+dist/
+build/
+backend/dist/
+frontend/dist/
+
+# Coverage and caches
+coverage/
+backend/coverage/
+frontend/coverage/
+.cache/
+.tmp/
+
+# Logs and env files
+*.log*
+.env*
+
+# Git and editor
+.git/
+.gitignore
+.vscode/
+.idea/
+*.iml
+
+# OS files
+**/.DS_Store
+**/Thumbs.db
+
+# Docker files (don’t include Dockerfile itself in context wildcards)
+Dockerfile*
+.dockerignore
+
+# Tests
+backend/tests/
+frontend/src/__tests__/
