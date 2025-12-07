@@ -51,37 +51,16 @@ jobs:
         with:
           creds: ${{ env.AZURE_CREDENTIALS }}
 
-      - name: Deploy Backend to Azure Container Apps
-        uses: azure/container-apps-deploy-action@v1
-        with:
-          resourceGroup: ${{ env.RESOURCE_GROUP }}
-          containerAppEnvironment: ${{ env.CONTAINER_APPS_ENVIRONMENT }}
-          containerAppName: ca-orateiq-backend-dev
-          location: eastus
-          registryUrl: ${{ env.ACR_LOGIN_SERVER }}
-          registryUsername: ${{ env.ACR_USERNAME }}
-          registryPassword: ${{ env.ACR_PASSWORD }}
-          imageToDeploy: ${{ env.ACR_LOGIN_SERVER }}/orateiq-backend:${{ steps.tags.outputs.sha_tag }}
-          targetPort: 8080
-          ingress: external
-          environmentVariables: |
-            NODE_ENV=production
-            PORT=8080
-            MONGODB_URI=${{ secrets.MONGODB_URI }}
-            JWT_SECRET=${{ secrets.JWT_SECRET }}
-            AZURE_STORAGE_CONNECTION_STRING=${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
-            AZURE_STORAGE_CONTAINER=${{ secrets.AZURE_STORAGE_CONTAINER }}
+      - name: Deploy Backend (update image only)
+        run: |
+          az containerapp update \
+            --name ca-orateiq-backend-dev \
+            --resource-group rg-orateiq-dev \
+            --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-backend:${{ github.sha }}
 
-      - name: Deploy Frontend to Azure Container Apps
-        uses: azure/container-apps-deploy-action@v1
-        with:
-          resourceGroup: ${{ env.RESOURCE_GROUP }}
-          containerAppEnvironment: ${{ env.CONTAINER_APPS_ENVIRONMENT }}
-          containerAppName: ca-orateiq-frontend-dev
-          location: eastus
-          registryUrl: ${{ env.ACR_LOGIN_SERVER }}
-          registryUsername: ${{ env.ACR_USERNAME }}
-          registryPassword: ${{ env.ACR_PASSWORD }}
-          imageToDeploy: ${{ env.ACR_LOGIN_SERVER }}/orateiq-frontend:${{ steps.tags.outputs.sha_tag }}
-          targetPort: 80
-          ingress: external
+      - name: Deploy Frontend (update image only)
+        run: |
+          az containerapp update \
+            --name ca-orateiq-frontend-dev \
+            --resource-group rg-orateiq-dev \
+            --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-frontend:${{ github.sha }}
