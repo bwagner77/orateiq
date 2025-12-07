@@ -11,5 +11,4 @@ ENV NODE_ENV=production
 COPY --from=build /app .
 RUN adduser -D appuser && chown -R appuser:appuser /app
 USER appuser
-EXPOSE 8080
-CMD ["npm", "run", "worker"]
+CMD ["node", "dist/workers/processingWorker.js"]
