@@ -65,10 +65,12 @@ jobs:
             --image ${{ secrets.ACR_LOGIN_SERVER }}/orateiq-backend:${{ github.sha }} \
             --set-env-vars \
               NODE_ENV=production \
-              PORT=8080 \
+              PORT=3000 \
               MONGODB_URI='${{ secrets.MONGODB_URI }}' \
               JWT_SECRET='${{ secrets.JWT_SECRET }}' \
               JWT_REFRESH_SECRET='${{ secrets.JWT_REFRESH_SECRET }}' \
+              JWT_TTL=15m \
+              JWT_REFRESH_TTL=7d \
               AZURE_STORAGE_CONNECTION_STRING='${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}' \
               AZURE_STORAGE_ACCOUNT_NAME='${{ secrets.AZURE_STORAGE_ACCOUNT_NAME }}' \
               AZURE_STORAGE_ACCOUNT_KEY='${{ secrets.AZURE_STORAGE_ACCOUNT_KEY }}' \
@@ -79,8 +81,9 @@ jobs:
               AZURE_OPENAI_KEY='${{ secrets.AZURE_OPENAI_KEY }}' \
               AZURE_OPENAI_DEPLOYMENT='${{ secrets.AZURE_OPENAI_DEPLOYMENT }}' \
               AZURE_OPENAI_API_VERSION='${{ secrets.AZURE_OPENAI_API_VERSION }}' \
-              RECOVERY_JOB_INTERVAL_MS='${{ secrets.RECOVERY_JOB_INTERVAL_MS }}' \
-              STUCK_JOB_THRESHOLD_MINUTES='${{ secrets.STUCK_JOB_THRESHOLD_MINUTES }}'
+              RECOVERY_JOB_INTERVAL_MS=300000 \
+              STUCK_JOB_THRESHOLD_MINUTES=15 \
+              RECOVERY_INTERVAL_MS=300000
 
       - name: Deploy Frontend (update image only)
         run: |
@@ -100,6 +103,8 @@ jobs:
               MONGODB_URI='${{ secrets.MONGODB_URI }}' \
               JWT_SECRET='${{ secrets.JWT_SECRET }}' \
               JWT_REFRESH_SECRET='${{ secrets.JWT_REFRESH_SECRET }}' \
+              JWT_TTL=15m \
+              JWT_REFRESH_TTL=7d \
               AZURE_STORAGE_CONNECTION_STRING='${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}' \
               AZURE_STORAGE_ACCOUNT_NAME='${{ secrets.AZURE_STORAGE_ACCOUNT_NAME }}' \
               AZURE_STORAGE_ACCOUNT_KEY='${{ secrets.AZURE_STORAGE_ACCOUNT_KEY }}' \
@@ -110,5 +115,6 @@ jobs:
               AZURE_OPENAI_KEY='${{ secrets.AZURE_OPENAI_KEY }}' \
               AZURE_OPENAI_DEPLOYMENT='${{ secrets.AZURE_OPENAI_DEPLOYMENT }}' \
               AZURE_OPENAI_API_VERSION='${{ secrets.AZURE_OPENAI_API_VERSION }}' \
-              RECOVERY_JOB_INTERVAL_MS='${{ secrets.RECOVERY_JOB_INTERVAL_MS }}' \
-              STUCK_JOB_THRESHOLD_MINUTES='${{ secrets.STUCK_JOB_THRESHOLD_MINUTES }}'
+              RECOVERY_JOB_INTERVAL_MS=300000 \
+              STUCK_JOB_THRESHOLD_MINUTES=15 \
+              RECOVERY_INTERVAL_MS=300000
