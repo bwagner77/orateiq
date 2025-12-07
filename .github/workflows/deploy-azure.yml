@@ -56,7 +56,7 @@ jobs:
         with:
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           containerAppEnvironment: ${{ env.CONTAINER_APPS_ENVIRONMENT }}
-          containerAppName: ca-orateiq-backend
+          containerAppName: ca-orateiq-backend-dev
           imageToDeploy: ${{ env.ACR_LOGIN_SERVER }}/orateiq-backend:${{ steps.tags.outputs.sha_tag }}
           targetPort: 8080
           ingress: external
@@ -73,7 +73,7 @@ jobs:
         with:
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           containerAppEnvironment: ${{ env.CONTAINER_APPS_ENVIRONMENT }}
-          containerAppName: ca-orateiq-frontend
+          containerAppName: ca-orateiq-frontend-dev
           imageToDeploy: ${{ env.ACR_LOGIN_SERVER }}/orateiq-frontend:${{ steps.tags.outputs.sha_tag }}
           targetPort: 80
           ingress: external
