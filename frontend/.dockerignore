@@ -1,0 +1,25 @@
+node_modules
+dist
+coverage
+npm-debug.log
+.env
+*.log
+test-output.txt# Frontend Docker build context ignores
+node_modules/
+dist/
+build/
+coverage/
+.tmp/
+.cache/
+*.log*
+.env*
+.git/
+.vscode/
+.idea/
+**/.DS_Store
+**/Thumbs.db
+Dockerfile*
+.dockerignore
+# Tests and local dev artifacts
+src/__tests__/
+public/*.map
